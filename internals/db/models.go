@@ -9,20 +9,45 @@ import (
 )
 
 type Book struct {
-	ID      int64
+	ID      sql.NullInt64
 	Title   string
-	Barcode string
 	Authors sql.NullString
-	Series  sql.NullInt64
+}
+
+type BookSeries struct {
+	Book         int64
+	Series       int64
+	SeriesNumber sql.NullInt64
+}
+
+type BooksCollection struct {
+	Book       sql.NullInt64
+	Collection sql.NullInt64
 }
 
 type Checkout struct {
 	PlacedAt   string
 	ExpiresAt  string
 	ReturnedAt sql.NullString
-	ID         int64
+	ID         sql.NullInt64
 	BookID     int64
 	PatronID   int64
+}
+
+type Collection struct {
+	ID   int64
+	Name string
+}
+
+type Copy struct {
+	ID              int64
+	Branch          string
+	Barcode         string
+	Format          string
+	Book            int64
+	CallNumber      sql.NullString
+	Status          string
+	LastInventoried sql.NullString
 }
 
 type Hold struct {
@@ -30,19 +55,29 @@ type Hold struct {
 	ExpiresAt string
 	BookID    int64
 	PatronID  int64
-	ID        int64
+	ID        sql.NullInt64
 }
 
 type Patron struct {
-	ID            int64
+	ID            sql.NullInt64
 	FirstName     string
 	LastName      string
 	FullName      sql.NullString
 	CanCheckout   int64
-	CanPlaceHolds interface{}
+	CanPlaceHolds int64
 }
 
 type Series struct {
-	ID    int64
+	ID    sql.NullInt64
 	Title string
+}
+
+type Tag struct {
+	ID   int64
+	Name sql.NullString
+}
+
+type TagsBook struct {
+	Tag  sql.NullInt64
+	Book sql.NullInt64
 }

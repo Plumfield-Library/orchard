@@ -11,7 +11,7 @@ import (
 
 const listBooks = `-- name: ListBooks :many
 SELECT
-  id, title, barcode, authors, series
+  id, title, authors
 FROM
   books
 ORDER BY
@@ -27,13 +27,7 @@ func (q *Queries) ListBooks(ctx context.Context) ([]Book, error) {
 	var items []Book
 	for rows.Next() {
 		var i Book
-		if err := rows.Scan(
-			&i.ID,
-			&i.Title,
-			&i.Barcode,
-			&i.Authors,
-			&i.Series,
-		); err != nil {
+		if err := rows.Scan(&i.ID, &i.Title, &i.Authors); err != nil {
 			return nil, err
 		}
 		items = append(items, i)
