@@ -7,7 +7,96 @@ package db
 
 import (
 	"context"
+	"database/sql"
 )
+
+const fetchAllHolds = `-- name: FetchAllHolds :many
+SELECT
+  b.id, b.title, b.authors,
+  h.placed_at,
+  h.expires_at
+FROM
+  patrons p
+  JOIN holds h ON h.patron_id = p.id
+  JOIN books b ON b.id = h.book_id
+WHERE
+  p.email = ?
+ORDER BY
+  h.placed_at
+`
+
+type FetchAllHoldsRow struct {
+	ID        sql.NullInt64
+	Title     string
+	Authors   sql.NullString
+	PlacedAt  string
+	ExpiresAt string
+}
+
+func (q *Queries) FetchAllHolds(ctx context.Context, email string) ([]FetchAllHoldsRow, error) {
+	rows, err := q.db.QueryContext(ctx, fetchAllHolds, email)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []FetchAllHoldsRow
+	for rows.Next() {
+		var i FetchAllHoldsRow
+		if err := rows.Scan(
+			&i.ID,
+			&i.Title,
+			&i.Authors,
+			&i.PlacedAt,
+			&i.ExpiresAt,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Close(); err != nil {
+		return nil, err
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const getPatron = `-- name: GetPatron :one
+SELECT
+  id,
+  first_name,
+  last_name,
+  can_checkout,
+  can_place_holds
+FROM
+  patrons
+WHERE
+  email = ?
+LIMIT
+  1
+`
+
+type GetPatronRow struct {
+	ID            sql.NullInt64
+	FirstName     string
+	LastName      string
+	CanCheckout   int64
+	CanPlaceHolds int64
+}
+
+func (q *Queries) GetPatron(ctx context.Context, email string) (GetPatronRow, error) {
+	row := q.db.QueryRowContext(ctx, getPatron, email)
+	var i GetPatronRow
+	err := row.Scan(
+		&i.ID,
+		&i.FirstName,
+		&i.LastName,
+		&i.CanCheckout,
+		&i.CanPlaceHolds,
+	)
+	return i, err
+}
 
 const listBooks = `-- name: ListBooks :many
 SELECT

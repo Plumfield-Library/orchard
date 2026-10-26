@@ -2,9 +2,9 @@ CREATE TABLE IF NOT EXISTS "patrons" (
   "id" INTEGER,
   "first_name" TEXT NOT NULL,
   "last_name" TEXT NOT NULL,
-  "full_name" TEXT,
   "can_checkout" INTEGER NOT NULL DEFAULT 1,
   "can_place_holds" INTEGER NOT NULL DEFAULT 1,
+  "email" TEXT NOT NULL,
   PRIMARY KEY ("id")
 );
 

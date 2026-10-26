@@ -62,9 +62,9 @@ type Patron struct {
 	ID            sql.NullInt64
 	FirstName     string
 	LastName      string
-	FullName      sql.NullString
 	CanCheckout   int64
 	CanPlaceHolds int64
+	Email         string
 }
 
 type Series struct {
