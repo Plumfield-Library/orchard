@@ -9,9 +9,12 @@ import (
 )
 
 type Book struct {
-	ID      sql.NullInt64
-	Title   string
-	Authors sql.NullString
+	ID          int64
+	Title       string
+	Authors     sql.NullString
+	Description sql.NullString
+	BookReview  sql.NullString
+	CreatedAt   string
 }
 
 type BookSeries struct {
@@ -21,15 +24,15 @@ type BookSeries struct {
 }
 
 type BooksCollection struct {
-	Book       sql.NullInt64
-	Collection sql.NullInt64
+	Book       int64
+	Collection int64
 }
 
 type Checkout struct {
 	PlacedAt   string
 	ExpiresAt  string
 	ReturnedAt sql.NullString
-	ID         sql.NullInt64
+	ID         int64
 	BookID     int64
 	PatronID   int64
 }
@@ -42,24 +45,24 @@ type Collection struct {
 type Copy struct {
 	ID              int64
 	Branch          string
-	Barcode         string
+	Barcode         sql.NullString
 	Format          string
 	Book            int64
 	CallNumber      sql.NullString
-	Status          string
 	LastInventoried sql.NullString
+	Status          string
 }
 
 type Hold struct {
 	PlacedAt  string
 	ExpiresAt string
-	BookID    int64
 	PatronID  int64
-	ID        sql.NullInt64
+	BookID    int64
+	ID        int64
 }
 
 type Patron struct {
-	ID            sql.NullInt64
+	ID            int64
 	FirstName     string
 	LastName      string
 	CanCheckout   int64
@@ -68,7 +71,7 @@ type Patron struct {
 }
 
 type Series struct {
-	ID    sql.NullInt64
+	ID    int64
 	Title string
 }
 
@@ -78,6 +81,6 @@ type Tag struct {
 }
 
 type TagsBook struct {
-	Tag  sql.NullInt64
-	Book sql.NullInt64
+	Tag  int64
+	Book int64
 }

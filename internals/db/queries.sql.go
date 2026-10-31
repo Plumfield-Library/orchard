@@ -10,9 +10,119 @@ import (
 	"database/sql"
 )
 
+const checkIfBookExists = `-- name: CheckIfBookExists :one
+SELECT
+  EXISTS (
+    SELECT
+      1
+    FROM
+      books
+    WHERE
+      id = ?
+  )
+`
+
+func (q *Queries) CheckIfBookExists(ctx context.Context, id int64) (bool, error) {
+	row := q.db.QueryRowContext(ctx, checkIfBookExists, id)
+	var exists bool
+	err := row.Scan(&exists)
+	return exists, err
+}
+
+const createBook = `-- name: CreateBook :one
+INSERT INTO
+  books (title, authors, description, book_review)
+VALUES
+  (?, ?, ?, ?)
+RETURNING
+  id
+`
+
+type CreateBookParams struct {
+	Title       string
+	Authors     sql.NullString
+	Description sql.NullString
+	BookReview  sql.NullString
+}
+
+func (q *Queries) CreateBook(ctx context.Context, arg CreateBookParams) (int64, error) {
+	row := q.db.QueryRowContext(ctx, createBook,
+		arg.Title,
+		arg.Authors,
+		arg.Description,
+		arg.BookReview,
+	)
+	var id int64
+	err := row.Scan(&id)
+	return id, err
+}
+
+const createCopy = `-- name: CreateCopy :one
+INSERT INTO
+  copies (branch, format, book)
+VALUES
+  (?, ?, ?)
+RETURNING
+  id
+`
+
+type CreateCopyParams struct {
+	Branch string
+	Format string
+	Book   int64
+}
+
+func (q *Queries) CreateCopy(ctx context.Context, arg CreateCopyParams) (int64, error) {
+	row := q.db.QueryRowContext(ctx, createCopy, arg.Branch, arg.Format, arg.Book)
+	var id int64
+	err := row.Scan(&id)
+	return id, err
+}
+
+const createPatron = `-- name: CreatePatron :execresult
+INSERT INTO
+  patrons (
+    first_name,
+    last_name,
+    can_checkout,
+    can_place_holds,
+    email
+  )
+VALUES
+  (?, ?, ?, ?, ?)
+`
+
+type CreatePatronParams struct {
+	FirstName     string
+	LastName      string
+	CanCheckout   int64
+	CanPlaceHolds int64
+	Email         string
+}
+
+func (q *Queries) CreatePatron(ctx context.Context, arg CreatePatronParams) (sql.Result, error) {
+	return q.db.ExecContext(ctx, createPatron,
+		arg.FirstName,
+		arg.LastName,
+		arg.CanCheckout,
+		arg.CanPlaceHolds,
+		arg.Email,
+	)
+}
+
+const deletePatron = `-- name: DeletePatron :execresult
+DELETE FROM patrons
+WHERE
+  id = ?
+`
+
+func (q *Queries) DeletePatron(ctx context.Context, id int64) (sql.Result, error) {
+	return q.db.ExecContext(ctx, deletePatron, id)
+}
+
 const fetchAllHolds = `-- name: FetchAllHolds :many
 SELECT
-  b.id, b.title, b.authors,
+  b.id, b.title, b.authors, b.description, b.book_review, b.created_at,
   h.placed_at,
   h.expires_at
 FROM
@@ -26,11 +136,14 @@ ORDER BY
 `
 
 type FetchAllHoldsRow struct {
-	ID        sql.NullInt64
-	Title     string
-	Authors   sql.NullString
-	PlacedAt  string
-	ExpiresAt string
+	ID          int64
+	Title       string
+	Authors     sql.NullString
+	Description sql.NullString
+	BookReview  sql.NullString
+	CreatedAt   string
+	PlacedAt    string
+	ExpiresAt   string
 }
 
 func (q *Queries) FetchAllHolds(ctx context.Context, email string) ([]FetchAllHoldsRow, error) {
@@ -46,6 +159,9 @@ func (q *Queries) FetchAllHolds(ctx context.Context, email string) ([]FetchAllHo
 			&i.ID,
 			&i.Title,
 			&i.Authors,
+			&i.Description,
+			&i.BookReview,
+			&i.CreatedAt,
 			&i.PlacedAt,
 			&i.ExpiresAt,
 		); err != nil {
@@ -60,6 +176,19 @@ func (q *Queries) FetchAllHolds(ctx context.Context, email string) ([]FetchAllHo
 		return nil, err
 	}
 	return items, nil
+}
+
+const freezePatron = `-- name: FreezePatron :execresult
+UPDATE patrons
+SET
+  can_checkout = 0,
+  can_place_holds = 0
+WHERE
+  id = ?
+`
+
+func (q *Queries) FreezePatron(ctx context.Context, id int64) (sql.Result, error) {
+	return q.db.ExecContext(ctx, freezePatron, id)
 }
 
 const getPatron = `-- name: GetPatron :one
@@ -78,7 +207,7 @@ LIMIT
 `
 
 type GetPatronRow struct {
-	ID            sql.NullInt64
+	ID            int64
 	FirstName     string
 	LastName      string
 	CanCheckout   int64
@@ -100,7 +229,7 @@ func (q *Queries) GetPatron(ctx context.Context, email string) (GetPatronRow, er
 
 const listBooks = `-- name: ListBooks :many
 SELECT
-  id, title, authors
+  id, title, authors, description, book_review, created_at
 FROM
   books
 ORDER BY
@@ -116,7 +245,14 @@ func (q *Queries) ListBooks(ctx context.Context) ([]Book, error) {
 	var items []Book
 	for rows.Next() {
 		var i Book
-		if err := rows.Scan(&i.ID, &i.Title, &i.Authors); err != nil {
+		if err := rows.Scan(
+			&i.ID,
+			&i.Title,
+			&i.Authors,
+			&i.Description,
+			&i.BookReview,
+			&i.CreatedAt,
+		); err != nil {
 			return nil, err
 		}
 		items = append(items, i)
@@ -128,4 +264,71 @@ func (q *Queries) ListBooks(ctx context.Context) ([]Book, error) {
 		return nil, err
 	}
 	return items, nil
+}
+
+const listCopiesForBook = `-- name: ListCopiesForBook :many
+SELECT
+  id, branch, barcode, format, book, call_number, last_inventoried, status
+FROM
+  copies
+WHERE
+  book = ?
+`
+
+func (q *Queries) ListCopiesForBook(ctx context.Context, book int64) ([]Copy, error) {
+	rows, err := q.db.QueryContext(ctx, listCopiesForBook, book)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []Copy
+	for rows.Next() {
+		var i Copy
+		if err := rows.Scan(
+			&i.ID,
+			&i.Branch,
+			&i.Barcode,
+			&i.Format,
+			&i.Book,
+			&i.CallNumber,
+			&i.LastInventoried,
+			&i.Status,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Close(); err != nil {
+		return nil, err
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const updateCopy = `-- name: UpdateCopy :execresult
+UPDATE copies
+SET
+  status = ?,
+  barcode = ?,
+  branch = ?
+WHERE
+  id = ?
+`
+
+type UpdateCopyParams struct {
+	Status  string
+	Barcode sql.NullString
+	Branch  string
+	ID      int64
+}
+
+func (q *Queries) UpdateCopy(ctx context.Context, arg UpdateCopyParams) (sql.Result, error) {
+	return q.db.ExecContext(ctx, updateCopy,
+		arg.Status,
+		arg.Barcode,
+		arg.Branch,
+		arg.ID,
+	)
 }

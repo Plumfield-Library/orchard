@@ -1,98 +1,97 @@
-CREATE TABLE IF NOT EXISTS "patrons" (
-  "id" INTEGER,
-  "first_name" TEXT NOT NULL,
-  "last_name" TEXT NOT NULL,
-  "can_checkout" INTEGER NOT NULL DEFAULT 1,
-  "can_place_holds" INTEGER NOT NULL DEFAULT 1,
-  "email" TEXT NOT NULL,
-  PRIMARY KEY ("id")
-);
+-- SQLite database export
+PRAGMA foreign_keys = ON;
 
-CREATE TABLE IF NOT EXISTS "books" (
-  "id" INTEGER,
-  "title" TEXT NOT NULL,
-  "authors" TEXT,
-  PRIMARY KEY ("id")
-);
+BEGIN TRANSACTION;
 
-CREATE TABLE IF NOT EXISTS "series" (
-  "id" INTEGER,
-  "title" TEXT NOT NULL,
-  PRIMARY KEY ("id")
-);
-
-CREATE TABLE IF NOT EXISTS "holds" (
-  "placed_at" TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
-  "expires_at" TEXT NOT NULL,
-  "book_id" INTEGER NOT NULL,
-  "patron_id" INTEGER NOT NULL,
-  "id" INTEGER,
-  PRIMARY KEY ("id"),
-  FOREIGN KEY ("book_id") REFERENCES "books" ("id") ON UPDATE NO ACTION ON DELETE CASCADE,
-  FOREIGN KEY ("patron_id") REFERENCES "patrons" ("id") ON UPDATE NO ACTION ON DELETE CASCADE
+CREATE TABLE IF NOT EXISTS "book_series" (
+  "book" INTEGER NOT NULL,
+  "series" INTEGER NOT NULL,
+  "series_number" INTEGER,
+  PRIMARY KEY ("book", "series"),
+  FOREIGN KEY ("book") REFERENCES "books" ("id"),
+  FOREIGN KEY ("series") REFERENCES "series" ("id")
 );
 
 CREATE TABLE IF NOT EXISTS "checkouts" (
   "placed_at" TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
   "expires_at" TEXT NOT NULL,
   "returned_at" TEXT,
-  "id" INTEGER,
+  "id" INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL,
   "book_id" INTEGER NOT NULL,
   "patron_id" INTEGER NOT NULL,
-  PRIMARY KEY ("id"),
-  FOREIGN KEY ("book_id") REFERENCES "books" ("id") ON UPDATE NO ACTION ON DELETE CASCADE,
-  FOREIGN KEY ("patron_id") REFERENCES "patrons" ("id") ON UPDATE NO ACTION ON DELETE CASCADE
+  FOREIGN KEY ("book_id") REFERENCES "books" ("id"),
+  FOREIGN KEY ("patron_id") REFERENCES "patrons" ("id")
 );
 
-CREATE TABLE IF NOT EXISTS "collections" (
-  "id" INTEGER NOT NULL UNIQUE,
-  "name" TEXT NOT NULL,
-  PRIMARY KEY ("id")
-);
-
-CREATE TABLE IF NOT EXISTS "books_collections" (
-  "book" INTEGER,
-  "collection" INTEGER,
-  PRIMARY KEY ("book", "collection"),
-  FOREIGN KEY ("book") REFERENCES "books" ("id") ON UPDATE NO ACTION ON DELETE CASCADE,
-  FOREIGN KEY ("collection") REFERENCES "collections" ("id") ON UPDATE NO ACTION ON DELETE CASCADE
+CREATE TABLE IF NOT EXISTS "holds" (
+  "placed_at" TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  "expires_at" TEXT NOT NULL,
+  "patron_id" INTEGER NOT NULL,
+  "book_id" INTEGER NOT NULL,
+  "id" INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL,
+  FOREIGN KEY ("book_id") REFERENCES "books" ("id"),
+  FOREIGN KEY ("patron_id") REFERENCES "patrons" ("id")
 );
 
 CREATE TABLE IF NOT EXISTS "tags" (
-  "id" INTEGER NOT NULL,
-  "name" TEXT,
-  PRIMARY KEY ("id")
+  "id" INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL,
+  "name" TEXT
 );
 
 CREATE TABLE IF NOT EXISTS "tags_books" (
-  "tag" INTEGER,
-  "book" INTEGER,
+  "tag" INTEGER NOT NULL,
+  "book" INTEGER NOT NULL,
   PRIMARY KEY ("tag", "book"),
-  FOREIGN KEY ("book") REFERENCES "books" ("id") ON UPDATE NO ACTION ON DELETE NO ACTION,
-  FOREIGN KEY ("tag") REFERENCES "tags" ("id") ON UPDATE NO ACTION ON DELETE CASCADE
+  FOREIGN KEY ("book") REFERENCES "books" ("id"),
+  FOREIGN KEY ("tag") REFERENCES "tags" ("id")
 );
 
-CREATE TABLE IF NOT EXISTS "book_series" (
-  "book" INTEGER NOT NULL,
-  "series" INTEGER NOT NULL,
-  -- Series number on join record incase book has a different series number in each series
-  "series_number" INTEGER,
-  PRIMARY KEY ("book", "series"),
-  FOREIGN KEY ("book") REFERENCES "books" ("id") ON UPDATE NO ACTION ON DELETE CASCADE,
-  FOREIGN KEY ("series") REFERENCES "series" ("id") ON UPDATE NO ACTION ON DELETE CASCADE
+CREATE TABLE IF NOT EXISTS "collections" (
+  "id" INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL,
+  "name" TEXT NOT NULL
 );
 
 CREATE TABLE IF NOT EXISTS "copies" (
-  "id" INTEGER NOT NULL,
+  "id" INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL,
   "branch" TEXT NOT NULL DEFAULT 'main',
-  "barcode" TEXT NOT NULL UNIQUE,
+  "barcode" TEXT UNIQUE,
   "format" TEXT NOT NULL DEFAULT 'hardcover',
   "book" INTEGER NOT NULL,
   "call_number" TEXT,
-  "status" TEXT NOT NULL DEFAULT 'present' CHECK (
-    "status" IN ('present', 'missing', 'repair', 'preview')
-  ),
   "last_inventoried" TEXT,
-  PRIMARY KEY ("id"),
-  FOREIGN KEY ("book") REFERENCES "books" ("id") ON UPDATE NO ACTION ON DELETE RESTRICT
+  "status" TEXT NOT NULL DEFAULT 'present',
+  FOREIGN KEY ("book") REFERENCES "books" ("id")
 );
+
+CREATE TABLE IF NOT EXISTS "patrons" (
+  "id" INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL,
+  "first_name" TEXT NOT NULL,
+  "last_name" TEXT NOT NULL,
+  "can_checkout" INTEGER NOT NULL DEFAULT 1,
+  "can_place_holds" INTEGER NOT NULL DEFAULT 1,
+  "email" TEXT NOT NULL UNIQUE
+);
+
+CREATE TABLE IF NOT EXISTS "books_collections" (
+  "book" INTEGER NOT NULL,
+  "collection" INTEGER NOT NULL,
+  PRIMARY KEY ("book", "collection"),
+  FOREIGN KEY ("book") REFERENCES "books" ("id"),
+  FOREIGN KEY ("collection") REFERENCES "collections" ("id")
+);
+
+CREATE TABLE IF NOT EXISTS "books" (
+  "id" INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL,
+  "title" TEXT NOT NULL,
+  "authors" TEXT,
+  "description" TEXT,
+  "book_review" TEXT,
+  "created_at" TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE TABLE IF NOT EXISTS "series" (
+  "id" INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL,
+  "title" TEXT NOT NULL
+);
+
+COMMIT;
