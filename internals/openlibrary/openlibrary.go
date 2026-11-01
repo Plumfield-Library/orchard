@@ -77,9 +77,13 @@ var ErrFetchingRawBook = errors.New("Unable to fetch book")
 
 func (o *OpenLibrary) FetchRawBooks() (*OpenLibraryRawBook, error) {
 	url := o.GetAPIUrl()
+
 	resp, err := http.Get(url)
 	if err != nil {
 		fmt.Printf("Error fetching book: %s\n", err.Error())
+		return nil, ErrFetchingRawBook
+	}
+	if resp.StatusCode != 200 {
 		return nil, ErrFetchingRawBook
 	}
 	defer resp.Body.Close()
@@ -92,6 +96,10 @@ func (o *OpenLibrary) FetchRawBooks() (*OpenLibraryRawBook, error) {
 	var book OpenLibraryRawBook
 	if err := json.Unmarshal(body, &book); err != nil {
 		fmt.Printf("Faild to parse body: %s\n", err.Error())
+		return nil, ErrFetchingRawBook
+	}
+	if book.Title == "" {
+		fmt.Printf("Failed to fetch title for book\n")
 		return nil, ErrFetchingRawBook
 	}
 	return &book, nil
