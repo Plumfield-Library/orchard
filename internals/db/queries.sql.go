@@ -227,13 +227,36 @@ func (q *Queries) GetPatron(ctx context.Context, email string) (GetPatronRow, er
 	return i, err
 }
 
+const inventoryCopy = `-- name: InventoryCopy :one
+UPDATE copies
+SET
+  last_inventoried = CURRENT_TIMESTAMP,
+  status = ?
+WHERE
+  id = ?
+RETURNING
+  last_inventoried
+`
+
+type InventoryCopyParams struct {
+	Status string
+	ID     int64
+}
+
+func (q *Queries) InventoryCopy(ctx context.Context, arg InventoryCopyParams) (sql.NullString, error) {
+	row := q.db.QueryRowContext(ctx, inventoryCopy, arg.Status, arg.ID)
+	var last_inventoried sql.NullString
+	err := row.Scan(&last_inventoried)
+	return last_inventoried, err
+}
+
 const listBooks = `-- name: ListBooks :many
 SELECT
   id, title, authors, description, book_review, created_at
 FROM
   books
 ORDER BY
-  name
+  title
 `
 
 func (q *Queries) ListBooks(ctx context.Context) ([]Book, error) {
@@ -305,6 +328,35 @@ func (q *Queries) ListCopiesForBook(ctx context.Context, book int64) ([]Copy, er
 		return nil, err
 	}
 	return items, nil
+}
+
+const updateBook = `-- name: UpdateBook :execresult
+UPDATE books
+SET
+  title = COALESCE(?1, title),
+  authors = COALESCE(?2, authors),
+  description = COALESCE(?3, description),
+  book_review = COALESCE(?4, book_review)
+WHERE
+  id = ?5
+`
+
+type UpdateBookParams struct {
+	Title       sql.NullString
+	Authors     sql.NullString
+	Description sql.NullString
+	BookReview  sql.NullString
+	ID          int64
+}
+
+func (q *Queries) UpdateBook(ctx context.Context, arg UpdateBookParams) (sql.Result, error) {
+	return q.db.ExecContext(ctx, updateBook,
+		arg.Title,
+		arg.Authors,
+		arg.Description,
+		arg.BookReview,
+		arg.ID,
+	)
 }
 
 const updateCopy = `-- name: UpdateCopy :execresult
