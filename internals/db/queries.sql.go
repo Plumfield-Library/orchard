@@ -332,7 +332,7 @@ func (q *Queries) ListCopiesForBook(ctx context.Context, book int64) ([]Copy, er
 
 const updateBook = `-- name: UpdateBook :execresult
 UPDATE books
-SET
+SET -- Note: you can not set a field to null via this query.
   title = COALESCE(?1, title),
   authors = COALESCE(?2, authors),
   description = COALESCE(?3, description),
@@ -359,7 +359,7 @@ func (q *Queries) UpdateBook(ctx context.Context, arg UpdateBookParams) (sql.Res
 	)
 }
 
-const updateCopy = `-- name: UpdateCopy :execresult
+const updateCopy = `-- name: UpdateCopy :one
 UPDATE copies
 SET
   status = ?,
@@ -367,6 +367,8 @@ SET
   branch = ?
 WHERE
   id = ?
+RETURNING
+  id
 `
 
 type UpdateCopyParams struct {
@@ -376,11 +378,14 @@ type UpdateCopyParams struct {
 	ID      int64
 }
 
-func (q *Queries) UpdateCopy(ctx context.Context, arg UpdateCopyParams) (sql.Result, error) {
-	return q.db.ExecContext(ctx, updateCopy,
+func (q *Queries) UpdateCopy(ctx context.Context, arg UpdateCopyParams) (int64, error) {
+	row := q.db.QueryRowContext(ctx, updateCopy,
 		arg.Status,
 		arg.Barcode,
 		arg.Branch,
 		arg.ID,
 	)
+	var id int64
+	err := row.Scan(&id)
+	return id, err
 }

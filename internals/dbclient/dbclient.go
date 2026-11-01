@@ -45,8 +45,7 @@ var ErrUnableToCreatePatron = errors.New("Unable to create patron")
 func (d *DbClient) CreatePatron(ctx context.Context, patron db.CreatePatronParams) error {
 	_, err := d.conn.CreatePatron(ctx, patron)
 	if err != nil {
-		fmt.Printf("Error creating patron: %s\n", err.Error())
-		return ErrUnableToCreatePatron
+		return fmt.Errorf("%w: %v", ErrUnableToCreatePatron, err)
 	}
 	return nil
 }
@@ -62,9 +61,7 @@ var ErrUnableToCreateBook = errors.New("Unable to create book")
 func (d *DbClient) CreateBook(ctx context.Context, book db.CreateBookParams) (int64, error) {
 	ID, err := d.conn.CreateBook(ctx, book)
 	if err != nil {
-		fmt.Printf("Error creating book: %s\n", err.Error())
-		return 0, ErrUnableToCreateBook
-
+		return 0, fmt.Errorf("%w: %v", ErrUnableToCreateBook, err)
 	}
 	return ID, nil
 
@@ -76,19 +73,15 @@ var ErrUnableToUpdateBook = errors.New("Unable to update book")
 func (d *DbClient) UpdateBook(ctx context.Context, book db.UpdateBookParams) error {
 	res, err := d.conn.UpdateBook(ctx, book)
 	if err != nil {
-		fmt.Printf("Error updating book: %s\n", err.Error())
-		return ErrUnableToUpdateBook
-
+		return fmt.Errorf("%w: %v", ErrUnableToUpdateBook, err)
 	}
 	count, err := res.RowsAffected()
 	if err != nil {
-
-		fmt.Printf("Error updating book: %s\n", err)
-		return ErrUnableToUpdateBook
+		return fmt.Errorf("%w: %v", ErrUnableToUpdateBook, err)
 	}
 	if count != 1 {
 		fmt.Printf("Book does not exist: #%d", book.ID)
-		return ErrBookDoesNotExist
+		return fmt.Errorf("%w: ID: %d", ErrBookDoesNotExist, book.ID)
 	}
 	return nil
 }
@@ -104,8 +97,7 @@ var ErrUnableToCreateCopy = errors.New("Unable to create copy")
 func (d *DbClient) CreateCopy(ctx context.Context, copy db.CreateCopyParams) (int64, error) {
 	ID, err := d.conn.CreateCopy(ctx, copy)
 	if err != nil {
-		fmt.Printf("Error creating copy: %s\n", err.Error())
-		return 0, ErrUnableToCreateCopy
+		return 0, fmt.Errorf("%w: %v", ErrUnableToCreateCopy, err)
 	}
 	return ID, nil
 }
@@ -122,32 +114,10 @@ var ErrBookDoesNotExist = errors.New("Book does not exist")
 //
 // If sqlite errors out, FetchCopies will print the error and then return ErrUnableToFetchCopies
 func (d *DbClient) FetchCopies(ctx context.Context, book int64) (*[]db.Copy, error) {
-
-	// Check if book exists
-	exists, err := d.conn.CheckIfBookExists(ctx, book)
-
-	// Unknown error
-	if err != nil {
-		fmt.Printf("Error fetching copies: %s\n", err.Error())
-		return nil, ErrUnableToFetchCopies
-	}
-
-	// Book does not exist
-	if exists != true {
-		fmt.Printf("Book %d does not exists\n", book)
-		return nil, ErrBookDoesNotExist
-	}
-
-	// Now fetch copies since book exists
 	copies, err := d.conn.ListCopiesForBook(ctx, book)
-
-	// Unknown error
 	if err != nil {
-		fmt.Printf("Error fetching copies: %s\n", err.Error())
-		return nil, ErrUnableToFetchCopies
+		return nil, fmt.Errorf("%w: %v", ErrUnableToFetchCopies, err)
 	}
-
-	// Return pointer, don't copy array
 	return &copies, nil
 }
 
@@ -163,26 +133,15 @@ var ErrCopyDoesNotExist = errors.New("Copy does not exist")
 //
 // If sqlite errors out, ErrUnableToUpdateCopy will be returned.
 func (d *DbClient) UpdateCopy(ctx context.Context, data db.UpdateCopyParams) error {
-	res, err := d.conn.UpdateCopy(ctx, data)
-	if err != nil {
-		fmt.Printf("Error updating copy: %s\n", err.Error())
-		return ErrUnableToUpdateCopy
+	_, err := d.conn.UpdateCopy(ctx, data)
+	switch {
+	case err == nil:
+		return nil
+	case errors.Is(err, sql.ErrNoRows):
+		return fmt.Errorf("%w: id %d", ErrCopyDoesNotExist, data.ID)
+	default:
+		return fmt.Errorf("%w: %v", ErrUnableToUpdateCopy, err)
 	}
-	// Check if any rows where touched
-	effect, err := res.RowsAffected()
-
-	if err != nil {
-		fmt.Printf("Unable to update copy")
-		return ErrUnableToUpdateCopy
-	}
-
-	if effect < 1 {
-
-		// Error out if d.conn.UpdateCopy does not touch any rows because the copy must not exist.
-		fmt.Printf("Copy %d does not exist\n", data.ID)
-		return ErrCopyDoesNotExist
-	}
-	return nil
 }
 
 var ErrUnableToInventoryCopy = errors.New("Unable to inventory copy")
@@ -199,8 +158,7 @@ func (d *DbClient) InventoryCopy(ctx context.Context, copy db.InventoryCopyParam
 		return "", ErrUnableToInventoryCopy
 	}
 	if timestamp.String == "" {
-		fmt.Printf("Unable to inventory copy: an unknown error has occurred")
-		return "", ErrUnableToInventoryCopy
+		return "", fmt.Errorf("%w: An unknown error has occurred", ErrUnableToInventoryCopy)
 	}
 	return timestamp.String, nil
 

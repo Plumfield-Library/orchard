@@ -58,14 +58,16 @@ FROM
 WHERE
   book = ?;
 
--- name: UpdateCopy :execresult
+-- name: UpdateCopy :one
 UPDATE copies
 SET
   status = ?,
   barcode = ?,
   branch = ?
 WHERE
-  id = ?;
+  id = ?
+RETURNING
+  id;
 
 -- name: CreatePatron :execresult
 INSERT INTO
