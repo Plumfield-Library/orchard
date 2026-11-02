@@ -58,7 +58,7 @@ CREATE TABLE IF NOT EXISTS "copies" (
   "format" TEXT NOT NULL DEFAULT 'hardcover',
   "book" INTEGER NOT NULL,
   "call_number" TEXT,
-  "last_inventoried" TEXT,
+  "last_inventoried" TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
   "status" TEXT NOT NULL DEFAULT 'present',
   FOREIGN KEY ("book") REFERENCES "books" ("id")
 );

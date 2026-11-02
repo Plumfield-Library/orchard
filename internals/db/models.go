@@ -63,7 +63,7 @@ type Copy struct {
 	Format          string
 	Book            int64
 	CallNumber      sql.NullString
-	LastInventoried sql.NullString
+	LastInventoried string
 	Status          string
 }
 

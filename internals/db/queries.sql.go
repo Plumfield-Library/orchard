@@ -243,9 +243,9 @@ type InventoryCopyParams struct {
 	ID     int64
 }
 
-func (q *Queries) InventoryCopy(ctx context.Context, arg InventoryCopyParams) (sql.NullString, error) {
+func (q *Queries) InventoryCopy(ctx context.Context, arg InventoryCopyParams) (string, error) {
 	row := q.db.QueryRowContext(ctx, inventoryCopy, arg.Status, arg.ID)
-	var last_inventoried sql.NullString
+	var last_inventoried string
 	err := row.Scan(&last_inventoried)
 	return last_inventoried, err
 }
