@@ -38,7 +38,7 @@ func (d *DbClient) Close() error {
 // Patrons
 
 // Error returned when CreatePatron is unable to create a patron
-var ErrUnableToCreatePatron = errors.New("Unable to create patron")
+var ErrUnableToCreatePatron = errors.New("unable to create patron")
 
 // CreatePatron creates a new patron in the database.
 //
@@ -55,7 +55,7 @@ func (d *DbClient) CreatePatron(ctx context.Context, patron db.CreatePatronParam
 // Books
 
 // Error Returned when CreateBook is unable to create a new book
-var ErrUnableToCreateBook = errors.New("Unable to create book")
+var ErrUnableToCreateBook = errors.New("unable to create book")
 
 // CreateBook creates a new book in the database.
 //
@@ -70,7 +70,7 @@ func (d *DbClient) CreateBook(ctx context.Context, book db.CreateBookParams) (in
 }
 
 // Error returned when UpdateBook is unable to update a book
-var ErrUnableToUpdateBook = errors.New("Unable to update book")
+var ErrUnableToUpdateBook = errors.New("unable to update book")
 
 func (d *DbClient) UpdateBook(ctx context.Context, book db.UpdateBookParams) error {
 	res, err := d.conn.UpdateBook(ctx, book)
@@ -82,7 +82,6 @@ func (d *DbClient) UpdateBook(ctx context.Context, book db.UpdateBookParams) err
 		return fmt.Errorf("%w: %w", ErrUnableToUpdateBook, err)
 	}
 	if count != 1 {
-		fmt.Printf("Book does not exist: #%d", book.ID)
 		return fmt.Errorf("%w: ID: %d", ErrBookDoesNotExist, book.ID)
 	}
 	return nil
@@ -91,7 +90,7 @@ func (d *DbClient) UpdateBook(ctx context.Context, book db.UpdateBookParams) err
 // Copies
 
 // Error returned when CreateCopy is unable to create a new copy
-var ErrUnableToCreateCopy = errors.New("Unable to create copy")
+var ErrUnableToCreateCopy = errors.New("unable to create copy")
 
 // CreateCopy creates a new copy in the database
 //
@@ -105,10 +104,10 @@ func (d *DbClient) CreateCopy(ctx context.Context, copy db.CreateCopyParams) (in
 }
 
 // Error returned when FetchCopies is unable to list copies for a given book
-var ErrUnableToFetchCopies = errors.New("Unable to fetch copies")
+var ErrUnableToFetchCopies = errors.New("unable to fetch copies")
 
 // Error returned when book id does not match a real row
-var ErrBookDoesNotExist = errors.New("Book does not exist")
+var ErrBookDoesNotExist = errors.New("book does not exist")
 
 // FetchCopies fetches all copies for a given book id and then returns a pointer to that array.
 //
@@ -122,10 +121,10 @@ func (d *DbClient) FetchCopies(ctx context.Context, book int64) ([]db.Copy, erro
 }
 
 // Error returned UpdateCopy is unable to update a given copy.
-var ErrUnableToUpdateCopy = errors.New("Unable to update copy")
+var ErrUnableToUpdateCopy = errors.New("unable to update copy")
 
 // Error returned when a given copy does not exist
-var ErrCopyDoesNotExist = errors.New("Copy does not exist")
+var ErrCopyDoesNotExist = errors.New("copy does not exist")
 
 // UpdateCopy updates the Branch, Barcode, and Status of a given copy. To only update one field, pass the original values for the unaffected fields back through UpdateCopy.
 //
@@ -144,18 +143,16 @@ func (d *DbClient) UpdateCopy(ctx context.Context, data db.UpdateCopyParams) err
 	}
 }
 
-var ErrUnableToInventoryCopy = errors.New("Unable to inventory copy")
+var ErrUnableToInventoryCopy = errors.New("unable to inventory copy")
 
 func (d *DbClient) InventoryCopy(ctx context.Context, copy db.InventoryCopyParams) (string, error) {
 
 	timestamp, err := d.conn.InventoryCopy(ctx, copy)
 	if err != nil {
 		if errors.Is(err, sql.ErrNoRows) {
-			fmt.Printf("Copy does not exist")
-			return "", ErrCopyDoesNotExist
+			return "", fmt.Errorf("%w: %w", ErrCopyDoesNotExist, ErrCopyDoesNotExist)
 		}
-		fmt.Printf("Unable to inventory copy: %s", err.Error())
-		return "", ErrUnableToInventoryCopy
+		return "", fmt.Errorf("%w: %w", ErrUnableToInventoryCopy, err)
 	}
 	return timestamp, nil
 
