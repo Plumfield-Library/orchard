@@ -91,7 +91,7 @@ type Series struct {
 
 type Tag struct {
 	ID   int64
-	Name sql.NullString
+	Name string
 }
 
 type TagsBook struct {

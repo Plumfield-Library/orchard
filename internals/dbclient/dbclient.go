@@ -5,6 +5,7 @@ import (
 	"database/sql"
 	"errors"
 	"fmt"
+	"strings"
 
 	"library-catalog/internals/db"
 
@@ -43,6 +44,7 @@ var ErrUnableToCreatePatron = errors.New("Unable to create patron")
 //
 // When sqlite errors out, CreatePatron will print the error and then return ErrUnableToCreatePatron
 func (d *DbClient) CreatePatron(ctx context.Context, patron db.CreatePatronParams) error {
+	patron.Email = strings.ToLower(strings.TrimSpace(patron.Email))
 	_, err := d.conn.CreatePatron(ctx, patron)
 	if err != nil {
 		return fmt.Errorf("%w: %v", ErrUnableToCreatePatron, err)

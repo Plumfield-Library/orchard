@@ -35,7 +35,7 @@ CREATE TABLE IF NOT EXISTS "holds" (
 
 CREATE TABLE IF NOT EXISTS "tags" (
   "id" INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL,
-  "name" TEXT
+  "name" TEXT NOT NULL UNIQUE
 );
 
 CREATE TABLE IF NOT EXISTS "tags_books" (
@@ -48,7 +48,7 @@ CREATE TABLE IF NOT EXISTS "tags_books" (
 
 CREATE TABLE IF NOT EXISTS "collections" (
   "id" INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL,
-  "name" TEXT NOT NULL
+  "name" TEXT NOT NULL UNIQUE
 );
 
 CREATE TABLE IF NOT EXISTS "copies" (
@@ -69,7 +69,9 @@ CREATE TABLE IF NOT EXISTS "patrons" (
   "last_name" TEXT NOT NULL,
   "can_checkout" INTEGER NOT NULL DEFAULT 1,
   "can_place_holds" INTEGER NOT NULL DEFAULT 1,
-  "email" TEXT NOT NULL UNIQUE
+  "email" TEXT NOT NULL UNIQUE,
+  CHECK ("email" = lower("email")),
+  CHECK ("email" = trim("email"))
 );
 
 CREATE TABLE IF NOT EXISTS "books_collections" (
@@ -91,7 +93,7 @@ CREATE TABLE IF NOT EXISTS "books" (
 
 CREATE TABLE IF NOT EXISTS "series" (
   "id" INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL,
-  "title" TEXT NOT NULL
+  "title" TEXT NOT NULL UNIQUE
 );
 
 CREATE TABLE IF NOT EXISTS "classes" (
