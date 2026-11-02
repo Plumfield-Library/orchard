@@ -1,0 +1,159 @@
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
+
+import { Client, isFullPage } from "@notionhq/client";
+import { Plugin } from "@opencode/plugin";
+
+const DATA_SOURCE_ID = "40bc64a1-4d4e-80bb-8090-000b6843761a";
+const COLUMNS = [
+	"status",
+	"priority",
+	"last_seen_date",
+	"title",
+	"location",
+	"id",
+] as const;
+
+/**
+ * The OpenCode server does not load `.opencode/.env` into its own process, so
+ * fall back to reading the token from that file.
+ */
+function loadToken(directory: string): string {
+	const fromEnv = process.env.N_KEY;
+	if (fromEnv) return fromEnv;
+
+	try {
+		const contents = readFileSync(join(directory, ".opencode", ".env"), "utf8");
+		for (const line of contents.split(/\r?\n/)) {
+			const match = /^\s*N_KEY\s*=(.*)$/.exec(line);
+			if (match) {
+				return match[1].trim().replace(/^(['"])(.*)\1$/, "$2");
+			}
+		}
+	} catch {
+		// Report the missing token below instead of the read failure.
+	}
+
+	throw new Error(
+		"N_KEY is not set. Add it to .opencode/.env or export it in the environment.",
+	);
+}
+
+function notion(directory: string): Client {
+	return new Client({ auth: loadToken(directory) });
+}
+
+/** Keep each cell on one line so the tab-separated output stays parseable. */
+function cell(value: string | undefined): string {
+	return (value ?? "").replace(/[\t\r\n]+/g, " ").trim();
+}
+
+function errorMessage(error: unknown): string {
+	return error instanceof Error ? error.message : String(error);
+}
+
+async function listBugs(directory: string): Promise<string> {
+	try {
+		const response = await notion(directory).dataSources.query({
+			data_source_id: DATA_SOURCE_ID,
+		});
+
+		const rows: string[] = [];
+		for (const page of response.results) {
+			if (!isFullPage(page)) continue;
+
+			const properties = page.properties;
+			const title = properties.Title;
+			if (title?.type !== "title") continue;
+
+			const status = properties.Status;
+			const priority = properties.Priority;
+			const lastSeen = properties["Last Seen"];
+			const location = properties.Location;
+
+			rows.push(
+				[
+					cell(status?.type === "status" ? status.status?.name : undefined),
+					cell(
+						priority?.type === "select" ? priority.select?.name : undefined,
+					),
+					cell(lastSeen?.type === "date" ? lastSeen.date?.start : undefined),
+					cell(title.title.map((span) => span.plain_text).join("")),
+					cell(
+						location?.type === "rich_text"
+							? location.rich_text.map((span) => span.plain_text).join("")
+							: undefined,
+					),
+					page.id,
+				].join("\t"),
+			);
+		}
+
+		return [COLUMNS.join("\t"), ...rows].join("\n");
+	} catch (error) {
+		throw new Error(`Unable to fetch bugs: ${errorMessage(error)}`);
+	}
+}
+
+async function fetchBugMarkdown(
+	directory: string,
+	pageId: string,
+): Promise<string> {
+	try {
+		const page = await notion(directory).pages.retrieveMarkdown({
+			page_id: pageId,
+		});
+		const warnings = page.warnings
+			?.map((warning) => `${warning.code}: ${warning.message}`)
+			.join("; ");
+		const suffix = page.truncated
+			? `\n\n[truncated${warnings ? ` (${warnings})` : ""}]`
+			: "";
+		return page.markdown + suffix;
+	} catch (error) {
+		throw new Error(`Unable to fetch bug ${pageId}: ${errorMessage(error)}`);
+	}
+}
+
+export default Plugin.define({
+	id: "plumfield.notion-bugs",
+	async setup(ctx) {
+		const directory = ctx.location.directory;
+
+		await ctx.tool.transform((editor) => {
+			editor.add({
+				name: "list_open_bugs",
+				description:
+					"List all known bugs from Notion as tab-separated rows with columns: status, priority, last_seen_date, title, location, id.",
+				input: {
+					type: "object",
+					properties: {},
+					additionalProperties: false,
+				},
+				async execute() {
+					return { content: await listBugs(directory) };
+				},
+			});
+
+			editor.add({
+				name: "fetch_bug_markdown",
+				description: "Fetch the page content for a Notion bug as Markdown.",
+				input: {
+					type: "object",
+					properties: {
+						page_id: {
+							type: "string",
+							description: "The id of the bug to fetch",
+						},
+					},
+					required: ["page_id"],
+					additionalProperties: false,
+				},
+				async execute(input) {
+					const { page_id } = input as { page_id: string };
+					return { content: await fetchBugMarkdown(directory, page_id) };
+				},
+			});
+		});
+	},
+});
