@@ -17,10 +17,10 @@ CREATE TABLE IF NOT EXISTS "checkouts" (
   "expires_at" TEXT NOT NULL,
   "returned_at" TEXT,
   "id" INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL,
-  "book_id" INTEGER NOT NULL,
+  "copy_id" INTEGER NOT NULL,
   "patron_id" INTEGER NOT NULL,
-  FOREIGN KEY ("book_id") REFERENCES "books" ("id"),
-  FOREIGN KEY ("patron_id") REFERENCES "patrons" ("id")
+  FOREIGN KEY ("patron_id") REFERENCES "patrons" ("id"),
+  FOREIGN KEY ("copy_id") REFERENCES "copies" ("id")
 );
 
 CREATE TABLE IF NOT EXISTS "holds" (
@@ -92,6 +92,22 @@ CREATE TABLE IF NOT EXISTS "books" (
 CREATE TABLE IF NOT EXISTS "series" (
   "id" INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL,
   "title" TEXT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS "classes" (
+  "id" INTEGER PRIMARY KEY NOT NULL,
+  "title" TEXT NOT NULL,
+  "capacity" INTEGER NOT NULL,
+  "active" INT NOT NULL DEFAULT 1
+);
+
+CREATE TABLE IF NOT EXISTS "class_registration" (
+  "id" INTEGER PRIMARY KEY NOT NULL,
+  "student_name" TEXT NOT NULL,
+  "class" INTEGER NOT NULL,
+  "patron" INTEGER NOT NULL,
+  FOREIGN KEY ("class") REFERENCES "classes" ("id"),
+  FOREIGN KEY ("id") REFERENCES "patrons" ("id")
 );
 
 COMMIT;

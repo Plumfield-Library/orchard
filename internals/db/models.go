@@ -33,8 +33,22 @@ type Checkout struct {
 	ExpiresAt  string
 	ReturnedAt sql.NullString
 	ID         int64
-	BookID     int64
+	CopyID     int64
 	PatronID   int64
+}
+
+type Class struct {
+	ID       int64
+	Title    string
+	Capacity int64
+	Active   int64
+}
+
+type ClassRegistration struct {
+	ID          int64
+	StudentName string
+	Class       int64
+	Patron      int64
 }
 
 type Collection struct {
