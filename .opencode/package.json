@@ -21,6 +21,7 @@
   "dependencies": {
     "@notionhq/client": "^5.30.0",
     "@opencode/plugin": "^2.2.5",
-    "@types/node": "^26.6.6"
+    "@types/node": "^26.6.6",
+    "zod": "^4.6.7"
   }
 }

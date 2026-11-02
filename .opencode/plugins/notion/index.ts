@@ -8,6 +8,7 @@ import {
 	type QueryDataSourceResponse,
 } from "@notionhq/client";
 import { Plugin } from "@opencode/plugin";
+import z from "zod";
 
 const DATA_SOURCE_ID = "40bc64a1-4d4e-80bb-8090-000b6843761a";
 const COLUMNS = [
@@ -20,6 +21,24 @@ const COLUMNS = [
 	"id",
 ] as const;
 
+const BugModel = z.object({
+	context: z
+		.string()
+		.describe(
+			"Any context for the bug: notes, locations, examples. Written in markdown",
+		),
+	priority: z
+		.enum(["P0", "P1", "P2", "P3"])
+		.describe("The priority of the bug. Range of P0 - P3"),
+	title: z.string().describe("The title of the bug"),
+	location: z
+		.string()
+		.describe("The file(s) or package(s) where the bug occurred"),
+	packages: z
+		.array(z.enum(["db", "main", "openlibrary", "dbclient"]))
+		.describe("The Go packages where the bug occurred"),
+});
+type BugSchema = z.infer<typeof BugModel>;
 /**
  * The OpenCode server does not load `.opencode/.env` into its own process, so
  * fall back to reading the token from that file.
@@ -33,7 +52,8 @@ function loadToken(directory: string): string {
 		for (const line of contents.split(/\r?\n/)) {
 			const match = /^\s*N_KEY\s*=(.*)$/.exec(line);
 			if (match) {
-				return match[1].trim().replace(/^(['"])(.*)\1$/, "$2");
+				const value = match[1].trim().replace(/^(['"])(.*)\1$/, "$2");
+				if (value) return value;
 			}
 		}
 	} catch {
@@ -155,12 +175,79 @@ async function fetchBugMarkdown(
 	}
 }
 
+async function createBug(bug: BugSchema, directory: string) {
+	try {
+		const res = await notion(directory).pages.create({
+			parent: {
+				data_source_id: DATA_SOURCE_ID,
+			},
+			markdown: bug.context,
+			properties: {
+				Title: {
+					type: "title",
+					title: [
+						{
+							text: {
+								content: bug.title,
+							},
+						},
+					],
+				},
+				Status: {
+					type: "status",
+					status: {
+						name: "Not started",
+					},
+				},
+				"Last Seen": {
+					type: "date",
+					date: {
+						start: new Date().toISOString().slice(0, 10),
+					},
+				},
+				Priority: {
+					type: "select",
+					select: {
+						name: bug.priority,
+					},
+				},
+				Location: {
+					type: "rich_text",
+					rich_text: [
+						{
+							text: {
+								content: bug.location,
+							},
+						},
+					],
+				},
+				Packages: {
+					type: "multi_select",
+					multi_select: bug.packages.map((p) => ({ name: p })),
+				},
+			},
+		});
+		return `Bug ID: ${res.id}`;
+	} catch (e) {
+		throw new Error(`Unable to create bug ${bug.title}: ${errorMessage(e)}`);
+	}
+}
+
 export default Plugin.define({
 	id: "plumfield.notion-bugs",
 	async setup(ctx) {
-		const directory = ctx.location.directory;
+		const directory = ctx.location.project.directory;
 
 		await ctx.tool.transform((editor) => {
+			editor.add({
+				name: "create_new_bug",
+				description:
+					"Creates a new bug in the database. Returns the bug id if OK",
+				input: BugModel,
+				async execute(input) {
+					return { content: await createBug(input, directory) };
+				},
+			});
 			editor.add({
 				name: "list_open_bugs",
 				description:
