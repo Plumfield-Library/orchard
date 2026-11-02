@@ -1,7 +1,12 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 
-import { Client, isFullPage } from "@notionhq/client";
+import {
+	Client,
+	isFullPage,
+	type PropertyFilter,
+	type QueryDataSourceResponse,
+} from "@notionhq/client";
 import { Plugin } from "@opencode/plugin";
 
 const DATA_SOURCE_ID = "40bc64a1-4d4e-80bb-8090-000b6843761a";
@@ -11,6 +16,7 @@ const COLUMNS = [
 	"last_seen_date",
 	"title",
 	"location",
+	"package",
 	"id",
 ] as const;
 
@@ -52,11 +58,41 @@ function errorMessage(error: unknown): string {
 	return error instanceof Error ? error.message : String(error);
 }
 
-async function listBugs(directory: string): Promise<string> {
+async function listBugs(directory: string, open: boolean): Promise<string> {
+	let filters: Record<"filter", PropertyFilter> | undefined;
+	if (open) {
+		filters = {
+			filter: {
+				property: "Status",
+				status: {
+					group_does_not_equal: "Complete", //WARN Needs the Notion-Beta header
+				},
+			},
+		};
+	} else {
+		filters = {
+			filter: {
+				property: "Status",
+				status: {
+					group_equals: "Complete", //WARN Needs the Notion-Beta header
+				},
+			},
+		};
+	}
 	try {
-		const response = await notion(directory).dataSources.query({
-			data_source_id: DATA_SOURCE_ID,
+		// TODO: Paginate API
+		const response = await notion(directory).request<QueryDataSourceResponse>({
+			path: `data_sources/${DATA_SOURCE_ID}/query`,
+			method: "post",
+			headers: {
+				"Notion-Beta": "status-group-filters-2026-10-06",
+			},
+			body: filters,
 		});
+		// const response = await notion(directory).dataSources.query({
+		// 	data_source_id: DATA_SOURCE_ID,
+		// 	...filters,
+		// });
 
 		const rows: string[] = [];
 		for (const page of response.results) {
@@ -70,18 +106,22 @@ async function listBugs(directory: string): Promise<string> {
 			const priority = properties.Priority;
 			const lastSeen = properties["Last Seen"];
 			const location = properties.Location;
+			const packages = properties.Packages;
 
 			rows.push(
 				[
 					cell(status?.type === "status" ? status.status?.name : undefined),
-					cell(
-						priority?.type === "select" ? priority.select?.name : undefined,
-					),
+					cell(priority?.type === "select" ? priority.select?.name : undefined),
 					cell(lastSeen?.type === "date" ? lastSeen.date?.start : undefined),
 					cell(title.title.map((span) => span.plain_text).join("")),
 					cell(
 						location?.type === "rich_text"
 							? location.rich_text.map((span) => span.plain_text).join("")
+							: undefined,
+					),
+					cell(
+						packages?.type === "multi_select"
+							? packages.multi_select.map((pkg) => pkg.name).join()
 							: undefined,
 					),
 					page.id,
@@ -124,14 +164,27 @@ export default Plugin.define({
 			editor.add({
 				name: "list_open_bugs",
 				description:
-					"List all known bugs from Notion as tab-separated rows with columns: status, priority, last_seen_date, title, location, id.",
+					"List all open bugs from Notion as tab-separated rows with columns: status, priority, last_seen_date, title, location, package, id.",
 				input: {
 					type: "object",
 					properties: {},
 					additionalProperties: false,
 				},
 				async execute() {
-					return { content: await listBugs(directory) };
+					return { content: await listBugs(directory, true) };
+				},
+			});
+			editor.add({
+				name: "list_past_bugs",
+				description:
+					"Lists all closed bugs from Notion as tab-separated rows with columns: status, priority, last_seen_date, title, location, package, id.",
+				input: {
+					type: "object",
+					properties: {},
+					additionalProperties: false,
+				},
+				async execute() {
+					return { content: await listBugs(directory, false) };
 				},
 			});
 
