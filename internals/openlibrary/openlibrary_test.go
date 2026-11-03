@@ -47,7 +47,7 @@ func TestInvalidISBNLen(t *testing.T) {
 	}
 }
 
-func TestInvalidISBNDigits(t *testing.T) {
+func TestInvalidISBNDigitType(t *testing.T) {
 	_, err := NewOpenLibrary("test!")
 	if err == nil {
 		t.Fatalf("Failed to reject invalid ISBN")
@@ -56,6 +56,16 @@ func TestInvalidISBNDigits(t *testing.T) {
 		t.Fatalf("Unexpected error: %s", err.Error())
 	}
 
+}
+
+func TestInvalidISBNCheckDigit(t *testing.T) {
+	_, err := NewOpenLibrary("9798999577063")
+	if err == nil {
+		t.Fatalf("Failed to reject invalid check digit")
+	}
+	if !errors.Is(err, ErrInvalidISBNCheckDigit) {
+		t.Fatalf("Invalid error code for check digit test: %v", err)
+	}
 }
 func TestRawBookFetch(t *testing.T) {
 	ol, err := NewOpenLibrary("9798999577061")

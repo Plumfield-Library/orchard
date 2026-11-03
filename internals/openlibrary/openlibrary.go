@@ -52,6 +52,7 @@ func (o *OpenLibrary) apiURL() string {
 var ErrInvalidISBNLength = errors.New("isbn must have 13 digits")
 var ErrMissingISBN = errors.New("isbn required")
 var ErrInvalidISBNDigits = errors.New("isbn must only contain digits from 0-9")
+var ErrInvalidISBNCheckDigit = errors.New("isbn must contain a valid check digit")
 var ErrFetchingBook = errors.New("unable to fetch book")
 
 func NewOpenLibrary(isbn string) (*OpenLibrary, error) {
@@ -63,6 +64,27 @@ func NewOpenLibrary(isbn string) (*OpenLibrary, error) {
 	}
 	if utf8.RuneCountInString(isbn) != 13 {
 		return nil, ErrInvalidISBNLength
+	}
+	var total int = 0
+	var last int
+	for idx, char := range isbn {
+		// last digit must exist by utf8.RuneCountInString
+		if idx == 12 {
+			last = int(char - '0')
+			break
+		}
+		// char must be a number by isOnlyDigits(...)
+		num := int(char - '0')
+		if idx%2 == 1 {
+			total = total + 3*num
+		} else {
+			total = total + num
+		}
+
+	}
+	checkDigit := (10 - total%10) % 10
+	if checkDigit != last {
+		return nil, ErrInvalidISBNCheckDigit
 	}
 	return &OpenLibrary{
 		ISBN: isbn,
