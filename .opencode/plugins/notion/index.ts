@@ -4,8 +4,8 @@ import { join } from "node:path";
 import {
 	Client,
 	isFullPage,
+	iteratePaginatedAPI,
 	type PropertyFilter,
-	type QueryDataSourceResponse,
 } from "@notionhq/client";
 import { Plugin } from "@opencode/plugin";
 import z from "zod";
@@ -100,22 +100,16 @@ async function listBugs(directory: string, open: boolean): Promise<string> {
 		};
 	}
 	try {
-		// TODO: Paginate API
-		const response = await notion(directory).request<QueryDataSourceResponse>({
-			path: `data_sources/${DATA_SOURCE_ID}/query`,
-			method: "post",
-			headers: {
-				"Notion-Beta": "status-group-filters-2026-10-06",
-			},
-			body: filters,
-		});
-		// const response = await notion(directory).dataSources.query({
-		// 	data_source_id: DATA_SOURCE_ID,
-		// 	...filters,
-		// });
-
 		const rows: string[] = [];
-		for (const page of response.results) {
+
+		for await (const page of iteratePaginatedAPI(
+			notion(directory).dataSources.query,
+			{
+				data_source_id: DATA_SOURCE_ID,
+				betas: ["status-group-filters-2026-10-06"],
+				...filters,
+			},
+		)) {
 			if (!isFullPage(page)) continue;
 
 			const properties = page.properties;

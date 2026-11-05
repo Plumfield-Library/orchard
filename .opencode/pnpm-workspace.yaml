@@ -1,2 +1,4 @@
 allowBuilds:
   msgpackr-extract: true
+minimumReleaseAgeExclude:
+  - '@notionhq/client@5.31.0'

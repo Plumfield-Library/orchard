@@ -167,8 +167,8 @@ importers:
   .:
     dependencies:
       '@notionhq/client':
-        specifier: ^5.30.0
-        version: 5.30.0
+        specifier: 5.31.0
+        version: 5.31.0
       '@opencode/plugin':
         specifier: ^2.2.5
         version: 2.2.5(@opentelemetry/semantic-conventions@1.44.0)(redis@6.3.1(@opentelemetry/api@1.9.0))
@@ -338,8 +338,8 @@ packages:
   '@isaacs/string-locale-compare@1.1.0':
     resolution: {integrity: sha512-SQ7Kzhh9+D+ZW9MA0zkYv3VXhIDNx+LzM6EJ+/65I3QY+enU6Itte7E5XX7EWrqLW2FN4n06GWzBnPoC3th2aQ==}
 
-  '@notionhq/client@5.30.0':
-    resolution: {integrity: sha512-SZpwkns/zScc7P7MA1LC144VT6AlKhy3NRAHa1rSxr/FVBGnmgMI2n81Y89X0UPgnKNSLyoEbzsod8KZsSGLSg==}
+  '@notionhq/client@5.31.0':
+    resolution: {integrity: sha512-UC1fMmy8ifyHKxn8TwqjRZi2COPKXpkrPeUrdusi0RUV9aQN8XGTXUIxri8bjxl6cnCIjgwGuVDDkBdGrSGg8w==}
     engines: {node: '>=22'}
 
   '@npmcli/agent@4.0.2':
@@ -1581,7 +1581,7 @@ snapshots:
 
   '@isaacs/string-locale-compare@1.1.0': {}
 
-  '@notionhq/client@5.30.0': {}
+  '@notionhq/client@5.31.0': {}
 
   '@npmcli/agent@4.0.2':
     dependencies:
