@@ -4,6 +4,8 @@ import (
 	"database/sql"
 	"library-catalog/internals/db"
 
+	"strings"
+
 	"github.com/metalblueberry/console"
 
 	_ "modernc.org/sqlite"
@@ -16,13 +18,16 @@ type DbClient struct {
 
 func New(URL string) (*DbClient, error) {
 	if URL == ":memory:" {
-		URL = "file::memory:?cache=shared&_pragma=foreign_keys(1)"
+		URL = "file::memory:?_pragma=foreign_keys(1)"
 	} else {
 		URL = URL + "?_pragma=foreign_keys(1)"
 	}
 	conn, err := sql.Open("sqlite", URL)
 	if err != nil {
 		return nil, err
+	}
+	if strings.HasPrefix(URL, ":memory:") {
+		conn.SetMaxOpenConns(1)
 	}
 	connection := db.New(conn)
 	return &DbClient{
