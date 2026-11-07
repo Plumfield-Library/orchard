@@ -3,6 +3,7 @@ module library-catalog
 go 1.26.2
 
 require (
+	github.com/metalblueberry/console v0.0.0-20220820150106-88b74b188e1f
 	github.com/raystack/salt v0.7.0
 	modernc.org/sqlite v1.61.0
 )
@@ -13,7 +14,6 @@ require (
 	github.com/google/uuid v1.6.0 // indirect
 	github.com/mattn/go-isatty v0.0.24 // indirect
 	github.com/mattn/go-runewidth v0.0.13 // indirect
-	github.com/metalblueberry/console v0.0.0-20220820150106-88b74b188e1f // indirect
 	github.com/ncruces/go-strftime v1.1.0 // indirect
 	github.com/olekukonko/tablewriter v0.0.5 // indirect
 	github.com/remyoudompheng/bigfft v0.0.0-20230129092748-24d4a6f8daec // indirect

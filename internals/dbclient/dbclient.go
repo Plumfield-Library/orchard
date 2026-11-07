@@ -16,6 +16,13 @@ type DbClient struct {
 	sqlDB *sql.DB
 }
 
+func NewNullString(s string) sql.NullString {
+	return sql.NullString{
+		String: s,
+		Valid:  s != "",
+	}
+}
+
 func New(URL string) (*DbClient, error) {
 	if URL == ":memory:" {
 		URL = "file::memory:?_pragma=foreign_keys(1)"

@@ -28,6 +28,9 @@ func (d *DbClient) CreateBook(ctx context.Context, book db.CreateBookParams) (in
 
 }
 
+// UpdateBook takes a variable number of fields and updates the passed book record
+//
+// NOTE: This method does not allow setting a field to nil. Setting a field to nil just skips updating that field
 func (d *DbClient) UpdateBook(ctx context.Context, book db.UpdateBookParams) error {
 	res, err := d.conn.UpdateBook(ctx, book)
 	if err != nil {

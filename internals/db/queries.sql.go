@@ -191,13 +191,9 @@ func (q *Queries) FreezePatron(ctx context.Context, id int64) (sql.Result, error
 	return q.db.ExecContext(ctx, freezePatron, id)
 }
 
-const getPatron = `-- name: GetPatron :one
+const getPatronByEmail = `-- name: GetPatronByEmail :one
 SELECT
-  id,
-  first_name,
-  last_name,
-  can_checkout,
-  can_place_holds
+  id, first_name, last_name, can_checkout, can_place_holds, email
 FROM
   patrons
 WHERE
@@ -206,23 +202,41 @@ LIMIT
   1
 `
 
-type GetPatronRow struct {
-	ID            int64
-	FirstName     string
-	LastName      string
-	CanCheckout   int64
-	CanPlaceHolds int64
-}
-
-func (q *Queries) GetPatron(ctx context.Context, email string) (GetPatronRow, error) {
-	row := q.db.QueryRowContext(ctx, getPatron, email)
-	var i GetPatronRow
+func (q *Queries) GetPatronByEmail(ctx context.Context, email string) (Patron, error) {
+	row := q.db.QueryRowContext(ctx, getPatronByEmail, email)
+	var i Patron
 	err := row.Scan(
 		&i.ID,
 		&i.FirstName,
 		&i.LastName,
 		&i.CanCheckout,
 		&i.CanPlaceHolds,
+		&i.Email,
+	)
+	return i, err
+}
+
+const getPatronByID = `-- name: GetPatronByID :one
+SELECT
+  id, first_name, last_name, can_checkout, can_place_holds, email
+FROM
+  patrons
+WHERE
+  id = ?
+LIMIT
+  1
+`
+
+func (q *Queries) GetPatronByID(ctx context.Context, id int64) (Patron, error) {
+	row := q.db.QueryRowContext(ctx, getPatronByID, id)
+	var i Patron
+	err := row.Scan(
+		&i.ID,
+		&i.FirstName,
+		&i.LastName,
+		&i.CanCheckout,
+		&i.CanPlaceHolds,
+		&i.Email,
 	)
 	return i, err
 }
@@ -388,4 +402,36 @@ func (q *Queries) UpdateCopy(ctx context.Context, arg UpdateCopyParams) (int64, 
 	var id int64
 	err := row.Scan(&id)
 	return id, err
+}
+
+const updatePatron = `-- name: UpdatePatron :execresult
+UPDATE patrons
+SET -- Note: you can not set a field to null via this query.
+  first_name = COALESCE(?1, first_name),
+  last_name = COALESCE(?2, last_name),
+  email = COALESCE(?3, email),
+  can_checkout = COALESCE(?4, can_checkout),
+  can_place_holds = COALESCE(?5, can_place_holds)
+WHERE
+  id = ?6
+`
+
+type UpdatePatronParams struct {
+	FirstName     sql.NullString
+	LastName      sql.NullString
+	Email         sql.NullString
+	CanCheckout   sql.NullInt64
+	CanPlaceHolds sql.NullInt64
+	ID            int64
+}
+
+func (q *Queries) UpdatePatron(ctx context.Context, arg UpdatePatronParams) (sql.Result, error) {
+	return q.db.ExecContext(ctx, updatePatron,
+		arg.FirstName,
+		arg.LastName,
+		arg.Email,
+		arg.CanCheckout,
+		arg.CanPlaceHolds,
+		arg.ID,
+	)
 }
