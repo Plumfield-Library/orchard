@@ -1,3 +1,4 @@
+.PHONY: api
 sql:
 	cd internals/ && /opt/homebrew/bin/sqlc generate
 test:
@@ -7,3 +8,5 @@ test:
 build:
 	cd frontend && pnpm build
 	go build
+api:
+	go tool oapi-codegen --config=api.config.yaml openapi.yaml
