@@ -1,0 +1,18 @@
+version: "2"
+sql:
+  - engine: "sqlite"
+    schema:
+      - "sql/schema.sql"
+      - "sql/indexes.sql"
+    queries:
+      - "sql/books.sql"
+      - "sql/checkouts.sql"
+      - "sql/copies.sql"
+      - "sql/holds.sql"
+      - "sql/patrons.sql"
+
+    gen:
+      go:
+        package: "db"
+        out: "db"
+        sql_package: "database/sql"
