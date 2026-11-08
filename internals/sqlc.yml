@@ -4,7 +4,12 @@ sql:
     schema:
       - "sql/schema.sql"
       - "sql/indexes.sql"
-    queries: "sql/queries.sql"
+    queries:
+      - "sql/books.sql"
+      - "sql/checkouts.sql"
+      - "sql/copies.sql"
+      - "sql/holds.sql"
+      - "sql/patrons.sql"
 
     gen:
       go:

@@ -64,7 +64,9 @@ React SPA.
   via `raystack/salt/server/spa`. Only real route is `GET /test`.
 - `internals/sql/schema.sql` — SQLite schema (books, copies, patrons,
   checkouts, holds, series, collections, tags). Source of truth.
-- `internals/sql/queries.sql` — sqlc-annotated queries.
+- `internals/sql/*.sql` — sqlc-annotated queries, split by domain:
+  `books.sql`, `checkouts.sql`, `copies.sql`, `holds.sql`, `patrons.sql`. Each
+  file must be listed under `queries:` in `internals/sqlc.yml`.
 - `internals/db/` — **generated** sqlc code. Never edit by hand; regenerate
   with `make sql`.
 - `internals/dbclient/dbclient.go` — hand-written repository layer wrapping the
@@ -85,8 +87,9 @@ cd frontend && pnpm lint
 
 ### Conventions
 
-- SQL-first: change `schema.sql` / `queries.sql`, then regenerate; do not edit
-  `internals/db/*.go`.
+- SQL-first: change `schema.sql` / the domain query files under
+  `internals/sql/`, then regenerate; do not edit `internals/db/*.go`. New query
+  files must be added to the `queries:` array in `internals/sqlc.yml`.
 - Keep sentinel errors in `dbclient` (`ErrUnableToCreateBook`,
   `ErrCopyDoesNotExist`, etc.) and wrap underlying errors consistently.
 - Go: tabs, standard `gofmt` style. Frontend: 2-space indent, shadcn
@@ -99,7 +102,7 @@ cd frontend && pnpm lint
 These were observed earlier; verify before reporting and update your findings
 if they have since been fixed.
 
-- `internals/sql/queries.sql` — `ListBooks` orders by `name`, but the `books`
+- `internals/sql/books.sql` — `ListBooks` orders by `name`, but the `books`
   table has `title`.
 - `internals/dbclient/dbclient.go` — `FetchCopies` does not return
   `ErrBookDoesNotExist` when the book is missing, and returns
