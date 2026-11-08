@@ -74,21 +74,59 @@ func (q *Queries) CreateBook(ctx context.Context, arg CreateBookParams) (int64, 
 	return id, err
 }
 
-const createCheckout = `-- name: CreateCheckout :execresult
+const createCheckout = `-- name: CreateCheckout :one
 INSERT INTO
   checkouts (expires_at, copy_id, patron_id)
-VALUES
-  (?, ?, ?)
+SELECT
+  ?1,
+  c.id,
+  ?2
+FROM
+  copies c
+WHERE
+  c.id = ?3
+  AND (
+    (
+      SELECT
+        COUNT(*)
+      FROM
+        copies c2
+      WHERE
+        c2.book = c.book
+    ) - (
+      SELECT
+        COUNT(*)
+      FROM
+        checkouts ch
+        JOIN copies c3 ON c3.id = ch.copy_id
+      WHERE
+        c3.book = c.book
+        AND ch.returned_at IS NULL
+    )
+  ) > (
+    SELECT
+      COUNT(*)
+    FROM
+      holds h
+    WHERE
+      h.book_id = c.book
+      AND h.expires_at > CURRENT_TIMESTAMP
+  )
+RETURNING
+  id
 `
 
 type CreateCheckoutParams struct {
 	ExpiresAt string
-	CopyID    int64
 	PatronID  int64
+	ID        int64
 }
 
-func (q *Queries) CreateCheckout(ctx context.Context, arg CreateCheckoutParams) (sql.Result, error) {
-	return q.db.ExecContext(ctx, createCheckout, arg.ExpiresAt, arg.CopyID, arg.PatronID)
+func (q *Queries) CreateCheckout(ctx context.Context, arg CreateCheckoutParams) (int64, error) {
+	row := q.db.QueryRowContext(ctx, createCheckout, arg.ExpiresAt, arg.PatronID, arg.ID)
+	var id int64
+	err := row.Scan(&id)
+	return id, err
 }
 
 const createCopy = `-- name: CreateCopy :one
@@ -201,6 +239,45 @@ func (q *Queries) FetchActiveCheckoutsForBook(ctx context.Context, book int64) (
 	return count, err
 }
 
+const fetchActiveHoldsForBook = `-- name: FetchActiveHoldsForBook :many
+SELECT
+  placed_at, expires_at, patron_id, book_id, id
+FROM
+  holds
+WHERE
+  book_id = ?
+  AND expires_at < CURRENT_TIMESTAMP
+`
+
+func (q *Queries) FetchActiveHoldsForBook(ctx context.Context, bookID int64) ([]Hold, error) {
+	rows, err := q.db.QueryContext(ctx, fetchActiveHoldsForBook, bookID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []Hold
+	for rows.Next() {
+		var i Hold
+		if err := rows.Scan(
+			&i.PlacedAt,
+			&i.ExpiresAt,
+			&i.PatronID,
+			&i.BookID,
+			&i.ID,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Close(); err != nil {
+		return nil, err
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const fetchAllHolds = `-- name: FetchAllHolds :many
 SELECT
   b.id, b.title, b.authors, b.description, b.book_review, b.created_at,
@@ -282,44 +359,6 @@ func (q *Queries) FetchCopyByBarcode(ctx context.Context, barcode sql.NullString
 		&i.Status,
 	)
 	return i, err
-}
-
-const fetchHoldsForBook = `-- name: FetchHoldsForBook :many
-SELECT
-  placed_at, expires_at, patron_id, book_id, id
-FROM
-  holds
-WHERE
-  book_id = ?
-`
-
-func (q *Queries) FetchHoldsForBook(ctx context.Context, bookID int64) ([]Hold, error) {
-	rows, err := q.db.QueryContext(ctx, fetchHoldsForBook, bookID)
-	if err != nil {
-		return nil, err
-	}
-	defer rows.Close()
-	var items []Hold
-	for rows.Next() {
-		var i Hold
-		if err := rows.Scan(
-			&i.PlacedAt,
-			&i.ExpiresAt,
-			&i.PatronID,
-			&i.BookID,
-			&i.ID,
-		); err != nil {
-			return nil, err
-		}
-		items = append(items, i)
-	}
-	if err := rows.Close(); err != nil {
-		return nil, err
-	}
-	if err := rows.Err(); err != nil {
-		return nil, err
-	}
-	return items, nil
 }
 
 const freezePatron = `-- name: FreezePatron :execresult

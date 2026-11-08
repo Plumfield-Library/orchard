@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"library-catalog/internals/db"
+	"time"
 
 	_ "modernc.org/sqlite"
 )
@@ -21,8 +22,11 @@ var ErrUnableToExtendCheckout = errors.New("unable to extend checkout(s)")
 var ErrUnableToFetchCheckouts = errors.New("unable to fetch checkouts")
 
 func (d *DbClient) CreateCheckout(ctx context.Context, checkout CheckoutParams) error {
+	if checkout.Due == "" {
+		checkout.Due = time.Now().UTC().AddDate(0, 0, 45).Format("2006-01-02 15:04:05")
+	}
 
-	var req = db.CreateCheckoutParams{PatronID: checkout.Patron, CopyID: checkout.Copy, ExpiresAt: checkout.Due}
+	var req = db.CreateCheckoutParams{PatronID: checkout.Patron, ID: checkout.Copy, ExpiresAt: checkout.Due}
 
 	// Throw away the response since we don't need it
 	_, err := d.conn.CreateCheckout(ctx, req)
@@ -44,8 +48,9 @@ func (d *DbClient) ReturnCheckout(ctx context.Context, tx int64) error {
 	return nil
 }
 
-func (d *DbClient) ExtendCheckouts(ctx context.Context, copies []int64, due string) error {
-	_, err := d.conn.ExtendDueDates(ctx, db.ExtendDueDatesParams{ExpiresAt: due, CopyIds: copies})
+func (d *DbClient) ExtendCheckouts(ctx context.Context, copies []int64, due int) error {
+	dueDate := time.Now().UTC().AddDate(0, 0, due).Format("2006-01-02 15:04:05")
+	_, err := d.conn.ExtendDueDates(ctx, db.ExtendDueDatesParams{ExpiresAt: dueDate, CopyIds: copies})
 	if err != nil {
 		return fmt.Errorf("%w: %w", ErrUnableToExtendCheckout, err)
 	}

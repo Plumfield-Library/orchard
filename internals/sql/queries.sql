@@ -150,19 +150,55 @@ FROM
 WHERE
   barcode = ?;
 
--- name: FetchHoldsForBook :many
+-- name: FetchActiveHoldsForBook :many
 SELECT
   *
 FROM
   holds
 WHERE
-  book_id = ?;
+  book_id = ?
+  AND expires_at < CURRENT_TIMESTAMP;
 
--- name: CreateCheckout :execresult
+-- name: CreateCheckout :one
 INSERT INTO
   checkouts (expires_at, copy_id, patron_id)
-VALUES
-  (?, ?, ?);
+SELECT
+  ?1,
+  c.id,
+  ?2
+FROM
+  copies c
+WHERE
+  c.id = ?3
+  AND (
+    (
+      SELECT
+        COUNT(*)
+      FROM
+        copies c2
+      WHERE
+        c2.book = c.book
+    ) - (
+      SELECT
+        COUNT(*)
+      FROM
+        checkouts ch
+        JOIN copies c3 ON c3.id = ch.copy_id
+      WHERE
+        c3.book = c.book
+        AND ch.returned_at IS NULL
+    )
+  ) > (
+    SELECT
+      COUNT(*)
+    FROM
+      holds h
+    WHERE
+      h.book_id = c.book
+      AND h.expires_at > CURRENT_TIMESTAMP
+  )
+RETURNING
+  id;
 
 -- name: CountCopiesForBook :one
 SELECT

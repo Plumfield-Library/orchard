@@ -3,6 +3,13 @@ PRAGMA foreign_keys = ON;
 
 BEGIN TRANSACTION;
 
+CREATE TABLE IF NOT EXISTS "classes" (
+  "id" INTEGER PRIMARY KEY NOT NULL,
+  "title" TEXT NOT NULL,
+  "capacity" INTEGER NOT NULL,
+  "active" INT NOT NULL DEFAULT 1
+);
+
 CREATE TABLE IF NOT EXISTS "book_series" (
   "book" INTEGER NOT NULL,
   "series" INTEGER NOT NULL,
@@ -19,8 +26,8 @@ CREATE TABLE IF NOT EXISTS "checkouts" (
   "id" INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL,
   "copy_id" INTEGER NOT NULL,
   "patron_id" INTEGER NOT NULL,
-  FOREIGN KEY ("patron_id") REFERENCES "patrons" ("id"),
-  FOREIGN KEY ("copy_id") REFERENCES "copies" ("id")
+  FOREIGN KEY ("copy_id") REFERENCES "copies" ("id"),
+  FOREIGN KEY ("patron_id") REFERENCES "patrons" ("id")
 );
 
 CREATE TABLE IF NOT EXISTS "holds" (
@@ -36,6 +43,15 @@ CREATE TABLE IF NOT EXISTS "holds" (
 CREATE TABLE IF NOT EXISTS "tags" (
   "id" INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL,
   "name" TEXT NOT NULL UNIQUE
+);
+
+CREATE TABLE IF NOT EXISTS "class_registration" (
+  "id" INTEGER PRIMARY KEY NOT NULL,
+  "student_name" TEXT NOT NULL,
+  "class" INTEGER NOT NULL,
+  "patron" INTEGER NOT NULL,
+  FOREIGN KEY ("class") REFERENCES "classes" ("id"),
+  FOREIGN KEY ("patron") REFERENCES "patrons" ("id")
 );
 
 CREATE TABLE IF NOT EXISTS "tags_books" (
@@ -94,22 +110,6 @@ CREATE TABLE IF NOT EXISTS "books" (
 CREATE TABLE IF NOT EXISTS "series" (
   "id" INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL,
   "title" TEXT NOT NULL UNIQUE
-);
-
-CREATE TABLE IF NOT EXISTS "classes" (
-  "id" INTEGER PRIMARY KEY NOT NULL,
-  "title" TEXT NOT NULL,
-  "capacity" INTEGER NOT NULL,
-  "active" INT NOT NULL DEFAULT 1
-);
-
-CREATE TABLE IF NOT EXISTS "class_registration" (
-  "id" INTEGER PRIMARY KEY NOT NULL,
-  "student_name" TEXT NOT NULL,
-  "class" INTEGER NOT NULL,
-  "patron" INTEGER NOT NULL,
-  FOREIGN KEY ("class") REFERENCES "classes" ("id"),
-  FOREIGN KEY ("id") REFERENCES "patrons" ("id")
 );
 
 COMMIT;
