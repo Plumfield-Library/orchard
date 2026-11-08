@@ -4,8 +4,6 @@ import (
 	"database/sql"
 	"library-catalog/internals/db"
 
-	"strings"
-
 	"github.com/metalblueberry/console"
 
 	_ "modernc.org/sqlite"
@@ -24,7 +22,8 @@ func NewNullString(s string) sql.NullString {
 }
 
 func New(URL string) (*DbClient, error) {
-	if URL == ":memory:" {
+	memory := URL == ":memory:"
+	if memory {
 		URL = "file::memory:?_pragma=foreign_keys(1)"
 	} else {
 		URL = URL + "?_pragma=foreign_keys(1)"
@@ -33,7 +32,7 @@ func New(URL string) (*DbClient, error) {
 	if err != nil {
 		return nil, err
 	}
-	if strings.HasPrefix(URL, ":memory:") {
+	if memory {
 		conn.SetMaxOpenConns(1)
 	}
 	connection := db.New(conn)
