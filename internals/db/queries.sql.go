@@ -8,6 +8,7 @@ package db
 import (
 	"context"
 	"database/sql"
+	"strings"
 )
 
 const checkIfBookExists = `-- name: CheckIfBookExists :one
@@ -27,6 +28,22 @@ func (q *Queries) CheckIfBookExists(ctx context.Context, id int64) (bool, error)
 	var exists bool
 	err := row.Scan(&exists)
 	return exists, err
+}
+
+const countCopiesForBook = `-- name: CountCopiesForBook :one
+SELECT
+  COUNT(*)
+FROM
+  copies
+WHERE
+  book = ?
+`
+
+func (q *Queries) CountCopiesForBook(ctx context.Context, book int64) (int64, error) {
+	row := q.db.QueryRowContext(ctx, countCopiesForBook, book)
+	var count int64
+	err := row.Scan(&count)
+	return count, err
 }
 
 const createBook = `-- name: CreateBook :one
@@ -55,6 +72,23 @@ func (q *Queries) CreateBook(ctx context.Context, arg CreateBookParams) (int64, 
 	var id int64
 	err := row.Scan(&id)
 	return id, err
+}
+
+const createCheckout = `-- name: CreateCheckout :execresult
+INSERT INTO
+  checkouts (expires_at, copy_id, patron_id)
+VALUES
+  (?, ?, ?)
+`
+
+type CreateCheckoutParams struct {
+	ExpiresAt string
+	CopyID    int64
+	PatronID  int64
+}
+
+func (q *Queries) CreateCheckout(ctx context.Context, arg CreateCheckoutParams) (sql.Result, error) {
+	return q.db.ExecContext(ctx, createCheckout, arg.ExpiresAt, arg.CopyID, arg.PatronID)
 }
 
 const createCopy = `-- name: CreateCopy :one
@@ -120,6 +154,53 @@ func (q *Queries) DeletePatron(ctx context.Context, id int64) (sql.Result, error
 	return q.db.ExecContext(ctx, deletePatron, id)
 }
 
+const extendDueDates = `-- name: ExtendDueDates :execresult
+UPDATE checkouts
+SET
+  expires_at = ?
+WHERE
+  copy_id IN (/*SLICE:copy_ids*/?)
+  AND returned_at IS NULL
+`
+
+type ExtendDueDatesParams struct {
+	ExpiresAt string
+	CopyIds   []int64
+}
+
+func (q *Queries) ExtendDueDates(ctx context.Context, arg ExtendDueDatesParams) (sql.Result, error) {
+	query := extendDueDates
+	var queryParams []interface{}
+	queryParams = append(queryParams, arg.ExpiresAt)
+	if len(arg.CopyIds) > 0 {
+		for _, v := range arg.CopyIds {
+			queryParams = append(queryParams, v)
+		}
+		query = strings.Replace(query, "/*SLICE:copy_ids*/?", strings.Repeat(",?", len(arg.CopyIds))[1:], 1)
+	} else {
+		query = strings.Replace(query, "/*SLICE:copy_ids*/?", "NULL", 1)
+	}
+	return q.db.ExecContext(ctx, query, queryParams...)
+}
+
+const fetchActiveCheckoutsForBook = `-- name: FetchActiveCheckoutsForBook :one
+SELECT
+  COUNT(*)
+FROM
+  checkouts ch
+  JOIN copies cp ON cp.id = ch.copy_id
+WHERE
+  cp.book = ?
+  AND ch.returned_at IS NULL
+`
+
+func (q *Queries) FetchActiveCheckoutsForBook(ctx context.Context, book int64) (int64, error) {
+	row := q.db.QueryRowContext(ctx, fetchActiveCheckoutsForBook, book)
+	var count int64
+	err := row.Scan(&count)
+	return count, err
+}
+
 const fetchAllHolds = `-- name: FetchAllHolds :many
 SELECT
   b.id, b.title, b.authors, b.description, b.book_review, b.created_at,
@@ -164,6 +245,69 @@ func (q *Queries) FetchAllHolds(ctx context.Context, email string) ([]FetchAllHo
 			&i.CreatedAt,
 			&i.PlacedAt,
 			&i.ExpiresAt,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Close(); err != nil {
+		return nil, err
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const fetchCopyByBarcode = `-- name: FetchCopyByBarcode :one
+SELECT
+  id, branch, barcode, format, book, call_number, last_inventoried, status
+FROM
+  copies
+WHERE
+  barcode = ?
+`
+
+func (q *Queries) FetchCopyByBarcode(ctx context.Context, barcode sql.NullString) (Copy, error) {
+	row := q.db.QueryRowContext(ctx, fetchCopyByBarcode, barcode)
+	var i Copy
+	err := row.Scan(
+		&i.ID,
+		&i.Branch,
+		&i.Barcode,
+		&i.Format,
+		&i.Book,
+		&i.CallNumber,
+		&i.LastInventoried,
+		&i.Status,
+	)
+	return i, err
+}
+
+const fetchHoldsForBook = `-- name: FetchHoldsForBook :many
+SELECT
+  placed_at, expires_at, patron_id, book_id, id
+FROM
+  holds
+WHERE
+  book_id = ?
+`
+
+func (q *Queries) FetchHoldsForBook(ctx context.Context, bookID int64) ([]Hold, error) {
+	rows, err := q.db.QueryContext(ctx, fetchHoldsForBook, bookID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []Hold
+	for rows.Next() {
+		var i Hold
+		if err := rows.Scan(
+			&i.PlacedAt,
+			&i.ExpiresAt,
+			&i.PatronID,
+			&i.BookID,
+			&i.ID,
 		); err != nil {
 			return nil, err
 		}
@@ -342,6 +486,19 @@ func (q *Queries) ListCopiesForBook(ctx context.Context, book int64) ([]Copy, er
 		return nil, err
 	}
 	return items, nil
+}
+
+const returnCheckout = `-- name: ReturnCheckout :execresult
+UPDATE checkouts
+SET
+  returned_at = CURRENT_TIMESTAMP
+WHERE
+  returned_at IS NULL
+  AND id = ?
+`
+
+func (q *Queries) ReturnCheckout(ctx context.Context, id int64) (sql.Result, error) {
+	return q.db.ExecContext(ctx, returnCheckout, id)
 }
 
 const updateBook = `-- name: UpdateBook :execresult

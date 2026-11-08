@@ -45,3 +45,11 @@ func (d *DbClient) UpdateBook(ctx context.Context, book db.UpdateBookParams) err
 	}
 	return nil
 }
+
+func (d *DbClient) CountCopiesForBook(ctx context.Context, book int64) (int, error) {
+	count, err := d.conn.CountCopiesForBook(ctx, book)
+	if err != nil {
+		return 0, fmt.Errorf("%w: %w", ErrUnableToFetchCopies, err)
+	}
+	return int(count), nil
+}

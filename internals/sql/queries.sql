@@ -141,3 +141,59 @@ SET -- Note: you can not set a field to null via this query.
   book_review = COALESCE(sqlc.narg ('book_review'), book_review)
 WHERE
   id = sqlc.arg ('id');
+
+-- name: FetchCopyByBarcode :one
+SELECT
+  *
+FROM
+  copies
+WHERE
+  barcode = ?;
+
+-- name: FetchHoldsForBook :many
+SELECT
+  *
+FROM
+  holds
+WHERE
+  book_id = ?;
+
+-- name: CreateCheckout :execresult
+INSERT INTO
+  checkouts (expires_at, copy_id, patron_id)
+VALUES
+  (?, ?, ?);
+
+-- name: CountCopiesForBook :one
+SELECT
+  COUNT(*)
+FROM
+  copies
+WHERE
+  book = ?;
+
+-- name: ReturnCheckout :execresult
+UPDATE checkouts
+SET
+  returned_at = CURRENT_TIMESTAMP
+WHERE
+  returned_at IS NULL
+  AND id = ?;
+
+-- name: ExtendDueDates :execresult
+UPDATE checkouts
+SET
+  expires_at = ?
+WHERE
+  copy_id IN (sqlc.slice ('copy_ids'))
+  AND returned_at IS NULL;
+
+-- name: FetchActiveCheckoutsForBook :one
+SELECT
+  COUNT(*)
+FROM
+  checkouts ch
+  JOIN copies cp ON cp.id = ch.copy_id
+WHERE
+  cp.book = ?
+  AND ch.returned_at IS NULL;

@@ -45,6 +45,14 @@ func (d *DbClient) FetchCopies(ctx context.Context, book int64) ([]db.Copy, erro
 	return copies, nil
 }
 
+func (d *DbClient) FetchCopyByBarcode(ctx context.Context, barcode string) (db.Copy, error) {
+	copy, err := d.conn.FetchCopyByBarcode(ctx, NewNullString(barcode))
+	if err != nil {
+		return db.Copy{}, fmt.Errorf("%w: %w", ErrUnableToFetchCopies, err)
+	}
+	return copy, nil
+}
+
 // UpdateCopy updates the Branch, Barcode, and Status of a given copy. To only update one field, pass the original values for the unaffected fields back through UpdateCopy.
 //
 // If the copy does not exist, ErrCopyDoesNotExist will be returned.
