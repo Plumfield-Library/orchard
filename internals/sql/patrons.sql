@@ -53,3 +53,11 @@ WHERE
 DELETE FROM patrons
 WHERE
   id = ?;
+
+-- name: FetchPatron :one
+SELECT
+  *
+FROM
+  patrons
+WHERE
+  id = ?;

@@ -2,6 +2,7 @@ package dbclient
 
 import (
 	"context"
+	"database/sql"
 	"errors"
 	"fmt"
 	"library-catalog/internals/db"
@@ -40,6 +41,34 @@ func (d *DbClient) FetchIDforEmail(ctx context.Context, email string) (error, in
 		return fmt.Errorf("%w: %w", ErrUnableToFetchPatron, err), 0
 	}
 	return nil, int(patron.ID)
+
+}
+
+// FetchPatronByEmail takes the patron's email and returns the matching patron
+func (d *DbClient) FetchPatronByEmail(ctx context.Context, email string) (*db.Patron, error) {
+	email = strings.ToLower(strings.TrimSpace(email))
+	patron, err := d.conn.GetPatronByEmail(ctx, email)
+	if errors.Is(err, sql.ErrNoRows) {
+		return nil, ErrPatronDoesNotExist
+	}
+	if err != nil {
+		return nil, fmt.Errorf("%w: %w", ErrUnableToFetchPatron, err)
+	}
+	return &patron, nil
+
+}
+
+// FetchPatronByEmail takes the patron's email and returns the matching patron
+func (d *DbClient) FetchPatronByID(ctx context.Context, id int) (*db.Patron, error) {
+
+	patron, err := d.conn.GetPatronByID(ctx, int64(id))
+	if errors.Is(err, sql.ErrNoRows) {
+		return nil, ErrPatronDoesNotExist
+	}
+	if err != nil {
+		return nil, fmt.Errorf("%w: %w", ErrUnableToFetchPatron, err)
+	}
+	return &patron, nil
 
 }
 
