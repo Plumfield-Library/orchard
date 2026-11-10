@@ -23,11 +23,6 @@ type BookSeries struct {
 	SeriesNumber sql.NullInt64
 }
 
-type BooksCollection struct {
-	Book       int64
-	Collection int64
-}
-
 type Checkout struct {
 	PlacedAt   string
 	ExpiresAt  string
@@ -58,13 +53,13 @@ type Collection struct {
 
 type Copy struct {
 	ID              int64
-	Branch          string
 	Barcode         sql.NullString
 	Format          string
 	Book            int64
 	CallNumber      sql.NullString
 	LastInventoried string
 	Status          string
+	Collection      int64
 }
 
 type Hold struct {

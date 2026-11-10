@@ -1,6 +1,6 @@
 -- name: CreateCopy :one
 INSERT INTO
-  copies (branch, format, book)
+  copies (collection, format, book)
 VALUES
   (?, ?, ?)
 RETURNING
@@ -19,7 +19,7 @@ UPDATE copies
 SET
   status = ?,
   barcode = ?,
-  branch = ?
+  collection = ?
 WHERE
   id = ?
 RETURNING

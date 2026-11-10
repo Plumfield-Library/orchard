@@ -69,14 +69,15 @@ CREATE TABLE IF NOT EXISTS "collections" (
 
 CREATE TABLE IF NOT EXISTS "copies" (
   "id" INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL,
-  "branch" TEXT NOT NULL DEFAULT 'main',
   "barcode" TEXT UNIQUE,
   "format" TEXT NOT NULL DEFAULT 'hardcover',
   "book" INTEGER NOT NULL,
   "call_number" TEXT,
   "last_inventoried" TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
   "status" TEXT NOT NULL DEFAULT 'present',
-  FOREIGN KEY ("book") REFERENCES "books" ("id")
+  "collection" INTEGER NOT NULL,
+  FOREIGN KEY ("book") REFERENCES "books" ("id"),
+  FOREIGN KEY ("collection") REFERENCES "collections" ("id")
 );
 
 CREATE TABLE IF NOT EXISTS "patrons" (
@@ -88,14 +89,6 @@ CREATE TABLE IF NOT EXISTS "patrons" (
   "email" TEXT NOT NULL UNIQUE,
   CHECK ("email" = lower("email")),
   CHECK ("email" = trim("email"))
-);
-
-CREATE TABLE IF NOT EXISTS "books_collections" (
-  "book" INTEGER NOT NULL,
-  "collection" INTEGER NOT NULL,
-  PRIMARY KEY ("book", "collection"),
-  FOREIGN KEY ("book") REFERENCES "books" ("id"),
-  FOREIGN KEY ("collection") REFERENCES "collections" ("id")
 );
 
 CREATE TABLE IF NOT EXISTS "books" (

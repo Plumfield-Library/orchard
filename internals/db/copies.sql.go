@@ -28,7 +28,7 @@ func (q *Queries) CountCopiesForBook(ctx context.Context, book int64) (int64, er
 
 const createCopy = `-- name: CreateCopy :one
 INSERT INTO
-  copies (branch, format, book)
+  copies (collection, format, book)
 VALUES
   (?, ?, ?)
 RETURNING
@@ -36,13 +36,13 @@ RETURNING
 `
 
 type CreateCopyParams struct {
-	Branch string
-	Format string
-	Book   int64
+	Collection int64
+	Format     string
+	Book       int64
 }
 
 func (q *Queries) CreateCopy(ctx context.Context, arg CreateCopyParams) (int64, error) {
-	row := q.db.QueryRowContext(ctx, createCopy, arg.Branch, arg.Format, arg.Book)
+	row := q.db.QueryRowContext(ctx, createCopy, arg.Collection, arg.Format, arg.Book)
 	var id int64
 	err := row.Scan(&id)
 	return id, err
@@ -50,7 +50,7 @@ func (q *Queries) CreateCopy(ctx context.Context, arg CreateCopyParams) (int64, 
 
 const fetchCopyByBarcode = `-- name: FetchCopyByBarcode :one
 SELECT
-  id, branch, barcode, format, book, call_number, last_inventoried, status
+  id, barcode, format, book, call_number, last_inventoried, status, collection
 FROM
   copies
 WHERE
@@ -62,13 +62,13 @@ func (q *Queries) FetchCopyByBarcode(ctx context.Context, barcode sql.NullString
 	var i Copy
 	err := row.Scan(
 		&i.ID,
-		&i.Branch,
 		&i.Barcode,
 		&i.Format,
 		&i.Book,
 		&i.CallNumber,
 		&i.LastInventoried,
 		&i.Status,
+		&i.Collection,
 	)
 	return i, err
 }
@@ -98,7 +98,7 @@ func (q *Queries) InventoryCopy(ctx context.Context, arg InventoryCopyParams) (s
 
 const listCopiesForBook = `-- name: ListCopiesForBook :many
 SELECT
-  id, branch, barcode, format, book, call_number, last_inventoried, status
+  id, barcode, format, book, call_number, last_inventoried, status, collection
 FROM
   copies
 WHERE
@@ -116,13 +116,13 @@ func (q *Queries) ListCopiesForBook(ctx context.Context, book int64) ([]Copy, er
 		var i Copy
 		if err := rows.Scan(
 			&i.ID,
-			&i.Branch,
 			&i.Barcode,
 			&i.Format,
 			&i.Book,
 			&i.CallNumber,
 			&i.LastInventoried,
 			&i.Status,
+			&i.Collection,
 		); err != nil {
 			return nil, err
 		}
@@ -142,7 +142,7 @@ UPDATE copies
 SET
   status = ?,
   barcode = ?,
-  branch = ?
+  collection = ?
 WHERE
   id = ?
 RETURNING
@@ -150,17 +150,17 @@ RETURNING
 `
 
 type UpdateCopyParams struct {
-	Status  string
-	Barcode sql.NullString
-	Branch  string
-	ID      int64
+	Status     string
+	Barcode    sql.NullString
+	Collection int64
+	ID         int64
 }
 
 func (q *Queries) UpdateCopy(ctx context.Context, arg UpdateCopyParams) (int64, error) {
 	row := q.db.QueryRowContext(ctx, updateCopy,
 		arg.Status,
 		arg.Barcode,
-		arg.Branch,
+		arg.Collection,
 		arg.ID,
 	)
 	var id int64
