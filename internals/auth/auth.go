@@ -37,7 +37,11 @@ const audience string = "plumfield-library-catalog"
 const magiclink = "plumfield-magic-link"
 const secretEnvKey = "JWT_TOKEN"
 
+const MagicLinkExpTime = 15 * time.Minute
+const SessionExpTime = 30 * 24 * 60 * time.Minute
+
 var ErrUnableToVerifyToken = errors.New("unable to verify token")
+var ErrInvalidToken = errors.New("invalid token")
 var ErrUnableToGenerateToken = errors.New("unable to generate token")
 var ErrPatronLackingPermissions = errors.New("patron is lacking appropriate permissions")
 
@@ -46,7 +50,7 @@ func GenerateMagicLinkToken(email string, secret []byte) (string, error) {
 	claims := EmailRequest{
 		Email: email,
 		RegisteredClaims: jwt.RegisteredClaims{
-			ExpiresAt: jwt.NewNumericDate(now.Add(15 * time.Minute)),
+			ExpiresAt: jwt.NewNumericDate(now.Add(MagicLinkExpTime)),
 			IssuedAt:  jwt.NewNumericDate(now),
 			NotBefore: jwt.NewNumericDate(now),
 			Issuer:    issuer,
@@ -56,7 +60,15 @@ func GenerateMagicLinkToken(email string, secret []byte) (string, error) {
 
 	return jwt.NewWithClaims(jwt.SigningMethodHS256, claims).SignedString(secret)
 }
-func VerifyMagicLinkToken(tokenString string, secret []byte) (*EmailRequest, error) {
+func VerifyMagicLinkToken(tokenString string) (*EmailRequest, error) {
+	err := godotenv.Load()
+
+	if err != nil {
+		console.Error("Unable to load .env")
+		return nil, fmt.Errorf("%w: %w", ErrUnableToVerifyToken, err)
+	}
+
+	secret := []byte(os.Getenv(secretEnvKey))
 	parser := jwt.NewParser(
 		jwt.WithValidMethods([]string{"HS256"}),
 		jwt.WithAllAudiences(magiclink),
@@ -72,7 +84,7 @@ func VerifyMagicLinkToken(tokenString string, secret []byte) (*EmailRequest, err
 	}
 	claims, ok := token.Claims.(*EmailRequest)
 	if !ok || !token.Valid {
-		return nil, errors.New("invalid token")
+		return nil, fmt.Errorf("%w: %w", ErrUnableToVerifyToken, ErrInvalidToken)
 	}
 	return claims, nil
 
@@ -117,48 +129,64 @@ func ValidateTokenString(tokenString string, secret []byte) (*CustomClaims, erro
 }
 
 // IssueToken validates a magic link token (magicLinkToken), fetches the patron from the database, and then returns a session token
-func IssueToken(magicLinkToken string, db dbclient.DbClient) (string, error) {
+func IssueToken(magicLinkToken string, db dbclient.DbClient) (string, *Patron, error) {
 
 	err := godotenv.Load()
 
 	if err != nil {
 		console.Error("Unable to load .env")
-		return "", fmt.Errorf("%w: %w", ErrUnableToVerifyToken, err)
+		return "", nil, fmt.Errorf("%w: %w", ErrUnableToVerifyToken, err)
 	}
 
 	secret := []byte(os.Getenv(secretEnvKey))
-	claims, err := VerifyMagicLinkToken(magicLinkToken, secret)
+	claims, err := VerifyMagicLinkToken(magicLinkToken)
 
 	if err != nil {
-		return "", err
+		return "", nil, err
 	}
 
 	ctx := context.Background()
 	patron, err := db.FetchPatronByEmail(ctx, claims.Email)
 
 	if errors.Is(err, sql.ErrNoRows) {
-		// Pass the Does Not Exist error through
-		return "", err
+		return "", nil, dbclient.ErrPatronDoesNotExist
 	}
 
 	if err != nil {
-		return "", fmt.Errorf("%w: %w", ErrUnableToGenerateToken, err)
+		return "", nil, fmt.Errorf("%w: %w", ErrUnableToGenerateToken, err)
 	}
-
-	token, err := GenerateToken(Patron{
+	authPatron := Patron{
 		UserID:        int(patron.ID),
 		Email:         patron.Email,
 		FirstName:     patron.FirstName,
 		LastName:      patron.LastName,
 		CanCheckout:   patron.CanCheckout == 1,
 		CanPlaceHolds: patron.CanPlaceHolds == 1,
-	}, secret)
+	}
+	token, err := GenerateToken(authPatron, secret)
 
 	if err != nil {
+		return "", nil, fmt.Errorf("%w: %w", ErrUnableToGenerateToken, err)
+	}
+
+	return token, &authPatron, nil
+}
+
+func IssueMagicLinkToken(email string, db dbclient.DbClient) (string, error) {
+	err := godotenv.Load()
+
+	if err != nil {
+		console.Error("Unable to load .env")
 		return "", fmt.Errorf("%w: %w", ErrUnableToGenerateToken, err)
 	}
 
+	secret := []byte(os.Getenv(secretEnvKey))
+	token, err := GenerateMagicLinkToken(email, secret)
+	if err != nil {
+		return "", err
+	}
 	return token, nil
+
 }
 
 // TODO: add UpdateCookie function to update sessions when a patron's auth level changes.

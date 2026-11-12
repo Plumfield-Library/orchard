@@ -76,6 +76,9 @@ func (d *DbClient) FetchPatronByID(ctx context.Context, id int) (*db.Patron, err
 func (d *DbClient) CheckPatronAbilities(ctx context.Context, ID int) (Error error, Checkout bool, PlaceHolds bool) {
 	patron, err := d.conn.GetPatronByID(ctx, int64(ID))
 	if err != nil {
+		if errors.Is(err, sql.ErrNoRows) {
+			return fmt.Errorf("%w: %w", ErrUnableToFetchPatron, ErrPatronDoesNotExist), false, false
+		}
 		return fmt.Errorf("%w: %w", ErrUnableToFetchPatron, err), false, false
 	}
 	return nil, patron.CanCheckout == 1, patron.CanPlaceHolds == 1
