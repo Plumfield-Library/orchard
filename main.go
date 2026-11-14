@@ -222,6 +222,7 @@ func parseCookie(r *http.Request, target *string) error {
 	if len(tokenSlice) > 0 {
 		token := tokenSlice[0]
 		target = &token.Value
+		return nil
 	}
 	return ErrNoCookieFound
 }
