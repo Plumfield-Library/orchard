@@ -11,6 +11,8 @@ import (
 	"net/http"
 	"time"
 
+	"github.com/go-chi/chi/v5"
+	"github.com/go-chi/chi/v5/middleware"
 	"github.com/metalblueberry/console"
 	"github.com/raystack/salt/server/spa"
 )
@@ -52,11 +54,11 @@ func helloWorld(w http.ResponseWriter, r *http.Request) {
 // GET
 // me Validates the current session cookie and returns the patron's profile. If the patron's credentials are have changed (ie, holds abilty is revoked), the handler will force a logout to refresh.
 func me(w http.ResponseWriter, r *http.Request) {
-	if r.Method != "GET" {
-		http.Error(w, "Only GET is allowed", http.StatusMethodNotAllowed)
-		return
-
-	}
+	// 	if r.Method != "GET" {
+	// 		http.Error(w, "Only GET is allowed", http.StatusMethodNotAllowed)
+	// 		return
+	//
+	// 	}
 	var tokenStr string
 	if err := parseCookie(r, &tokenStr); err != nil {
 		client, err := dbclient.New(DatabaseURL)
@@ -107,10 +109,10 @@ func me(w http.ResponseWriter, r *http.Request) {
 // POST
 func requestToken(w http.ResponseWriter, r *http.Request) {
 
-	if r.Method != "POST" {
-		http.Error(w, "Only POST is allowed", http.StatusMethodNotAllowed)
-		return
-	}
+	// if r.Method != "POST" {
+	// 	http.Error(w, "Only POST is allowed", http.StatusMethodNotAllowed)
+	// 	return
+	// }
 	defer r.Body.Close()
 	var user TokenRequest
 	if err := json.NewDecoder(r.Body).Decode(&user); err != nil {
@@ -140,10 +142,10 @@ func requestToken(w http.ResponseWriter, r *http.Request) {
 //
 // GET
 func verify(w http.ResponseWriter, r *http.Request) {
-	if r.Method != "GET" {
-		http.Error(w, "Only GET is allowed", http.StatusMethodNotAllowed)
-		return
-	}
+	// if r.Method != "GET" {
+	// 	http.Error(w, "Only GET is allowed", http.StatusMethodNotAllowed)
+	// 	return
+	// }
 	params := r.URL.Query()
 	token := params.Get("token")
 	if token == "" {
@@ -225,25 +227,31 @@ func parseCookie(r *http.Request, target *string) error {
 }
 
 func main() {
+	// ==== Routers ====
+	r := chi.NewRouter()
+	authRouter := chi.NewRouter()
+
+	// ==== Middleware ====
+	r.Use(middleware.StripSlashes)
+
+	// ==== SPA handler ====
 	handler, err := spa.Handler(content, "frontend/dist", "index.html", true)
 	if err != nil {
 		log.Fatalf("failed to initialize SPA handler: %v", err)
 	}
-	// Handler function implementation
-	http.HandleFunc("/test", helloWorld)
+	// example route
+	r.Get("/test", helloWorld)
 
 	// ==== Auth ====
-	http.HandleFunc("/auth/me", me)
-	http.HandleFunc("/auth/logout", logOut)
-
+	authRouter.Get("/me", me)
+	authRouter.Post("/logout", logOut)
 	// ==== Magic Link ====
-	http.HandleFunc("/auth/magic-link/request", requestToken)
-	http.HandleFunc("/auth/magic-link/verify", verify)
+	authRouter.Get("/magic-link/verify", verify)
+	authRouter.Post("/magic-link/request", requestToken)
 
-	http.Handle("/", handler)
+	r.Handle("/", handler)
+	r.Mount("/auth", authRouter)
 
 	log.Println("Starting server on :8080")
-	if err := http.ListenAndServe(":8080", nil); err != nil {
-		log.Fatalf("server failed: %v", err)
-	}
+	http.ListenAndServe(":8080", r)
 }
