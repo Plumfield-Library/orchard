@@ -8,10 +8,7 @@ import react from "@vitejs/plugin-react";
 import { playwright } from "@vitest/browser-playwright";
 import { defineConfig } from "vite";
 
-const dirname =
-	typeof __dirname !== "undefined"
-		? __dirname
-		: path.dirname(fileURLToPath(import.meta.url));
+const dirname = path.dirname(fileURLToPath(import.meta.url));
 
 // More info at: https://storybook.js.org/docs/next/writing-tests/integrations/vitest-addon
 export default defineConfig({
@@ -23,6 +20,11 @@ export default defineConfig({
 		react(),
 		tailwindcss(),
 	],
+	server: {
+		proxy: {
+			"/auth": "http://localhost:8080",
+		},
+	},
 	resolve: {
 		alias: {
 			"@": resolve(import.meta.dirname, "./src"),
