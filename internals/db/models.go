@@ -47,8 +47,9 @@ type ClassRegistration struct {
 }
 
 type Collection struct {
-	ID   int64
-	Name string
+	ID      int64
+	Name    string
+	Lending int64
 }
 
 type Copy struct {

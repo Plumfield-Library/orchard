@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"library-catalog/internals/constants"
 	"library-catalog/internals/dbclient"
 	"net/http"
 	"time"
@@ -12,10 +13,6 @@ import (
 	"github.com/metalblueberry/console"
 )
 
-var SessionCookieName = "plumfield-session"
-var MagicLinkCookieName = "plumfield-magic-link"
-var SessionCookieDomain = "localhost"
-var DatabaseURL = "catalog.db?_pragma=journal_mode(WAL)&_pragma=busy_timeout(5000)"
 var ErrNoCookieFound = errors.New("no cookie found")
 
 type TokenRequest struct {
@@ -32,7 +29,7 @@ func me(w http.ResponseWriter, r *http.Request) {
 	// 	}
 	var tokenStr string
 	if err := parseCookie(r, &tokenStr); err == nil {
-		client, err := dbclient.New(DatabaseURL)
+		client, err := dbclient.New(constants.DatabaseURL)
 		if err != nil {
 			console.Error(err.Error())
 			http.Error(w, "An unexpected error occurred", http.StatusInternalServerError)
@@ -44,10 +41,10 @@ func me(w http.ResponseWriter, r *http.Request) {
 			console.Error(err.Error())
 			if errors.Is(err, ErrPatronLackingPermissions) || errors.Is(err, dbclient.ErrPatronDoesNotExist) {
 				cookie := &http.Cookie{
-					Name:     SessionCookieName,
+					Name:     constants.SessionCookieDomain,
 					Value:    "",
 					Path:     "/",
-					Domain:   SessionCookieDomain,
+					Domain:   constants.SessionCookieDomain,
 					MaxAge:   -1,
 					Expires:  time.Unix(0, 0),
 					HttpOnly: true,
@@ -121,7 +118,7 @@ func verify(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "Missing token parameter", http.StatusBadRequest)
 		return
 	}
-	client, err := dbclient.New(DatabaseURL)
+	client, err := dbclient.New(constants.DatabaseURL)
 	if err != nil {
 		console.Error(err.Error())
 		http.Error(w, "Internal server error", http.StatusInternalServerError)
@@ -144,13 +141,13 @@ func verify(w http.ResponseWriter, r *http.Request) {
 	}
 	http.SetCookie(w, &http.Cookie{
 		Expires:  time.Now().Add(SessionExpTime),
-		Name:     SessionCookieName,
+		Name:     constants.SessionCookieDomain,
 		Value:    cookie,
 		Path:     "/",
 		HttpOnly: true,
 		Secure:   true,
 		SameSite: http.SameSiteLaxMode,
-		Domain:   SessionCookieDomain,
+		Domain:   constants.SessionCookieDomain,
 	})
 	if err := json.NewEncoder(w).Encode(patron); err != nil {
 		// should never fail, just in case.
@@ -161,23 +158,23 @@ func verify(w http.ResponseWriter, r *http.Request) {
 	// write cookie after json works
 	http.SetCookie(w, &http.Cookie{
 		Expires:  time.Now().Add(SessionExpTime),
-		Name:     SessionCookieName,
+		Name:     constants.SessionCookieDomain,
 		Value:    cookie,
 		Path:     "/",
 		HttpOnly: true,
 		Secure:   true,
 		SameSite: http.SameSiteLaxMode,
-		Domain:   SessionCookieDomain,
+		Domain:   constants.SessionCookieDomain,
 	})
 
 }
 
 func logOut(w http.ResponseWriter, _ *http.Request) {
 	cookie := &http.Cookie{
-		Name:     SessionCookieName,
+		Name:     constants.SessionCookieDomain,
 		Value:    "",
 		Path:     "/",
-		Domain:   SessionCookieDomain,
+		Domain:   constants.SessionCookieDomain,
 		MaxAge:   -1,
 		Expires:  time.Unix(0, 0),
 		HttpOnly: true,
@@ -197,7 +194,7 @@ func authMiddleware(token string, client dbclient.DbClient) *Patron {
 
 func parseCookie(r *http.Request, target *string) error {
 
-	cookie, err := r.Cookie(SessionCookieName)
+	cookie, err := r.Cookie(constants.SessionCookieDomain)
 	if err == nil {
 		*target = cookie.Value
 		return nil

@@ -64,7 +64,8 @@ CREATE TABLE IF NOT EXISTS "tags_books" (
 
 CREATE TABLE IF NOT EXISTS "collections" (
   "id" INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL,
-  "name" TEXT NOT NULL UNIQUE
+  "name" TEXT NOT NULL UNIQUE,
+  "lending" INTEGER NOT NULL DEFAULT 1
 );
 
 CREATE TABLE IF NOT EXISTS "copies" (
@@ -76,8 +77,8 @@ CREATE TABLE IF NOT EXISTS "copies" (
   "last_inventoried" TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
   "status" TEXT NOT NULL DEFAULT 'present',
   "collection" INTEGER NOT NULL,
-  FOREIGN KEY ("book") REFERENCES "books" ("id"),
-  FOREIGN KEY ("collection") REFERENCES "collections" ("id")
+  FOREIGN KEY ("collection") REFERENCES "collections" ("id"),
+  FOREIGN KEY ("book") REFERENCES "books" ("id")
 );
 
 CREATE TABLE IF NOT EXISTS "patrons" (

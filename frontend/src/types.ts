@@ -19,4 +19,13 @@ export const PatronModel = z.object({
 	can_place_holds: z.boolean(),
 });
 
+export const CollectionModel = z.object({
+	name: z.string(),
+	id: z.number(),
+	lending: z.boolean(),
+});
+export const CollectionListModel = z.array(CollectionModel);
+
 export type Patron = z.infer<typeof PatronModel>;
+export type CollectionList = z.infer<typeof CollectionListModel>;
+export type Collection = z.infer<typeof CollectionModel>;

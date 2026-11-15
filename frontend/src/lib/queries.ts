@@ -1,5 +1,5 @@
 import { QueryClient, useQuery } from "@tanstack/react-query";
-import { PatronModel } from "@/types";
+import { CollectionListModel, PatronModel } from "@/types";
 
 export const queryClient = new QueryClient();
 async function fetchMe() {
@@ -17,12 +17,37 @@ async function fetchMe() {
 	return PatronModel.parse(body);
 }
 
+async function fetchCollections() {
+	const resp = await fetch("/api/collections/list", {
+		method: "GET",
+		credentials: "include",
+	});
+	if (!resp.ok) {
+		if (resp.status === 404) {
+			throw new Error("Missing Collections", { cause: 404 });
+		}
+		throw new Error("Server Error", { cause: 500 });
+	}
+	const body = await resp.json();
+	return CollectionListModel.parse(body);
+}
+
 export function QueryFetchMe() {
 	return useQuery({
 		queryKey: ["me"],
 		queryFn: fetchMe,
 		retry: (failureCount, error) => {
 			if (error.cause === 401) return false;
+			return failureCount < 3;
+		},
+	});
+}
+export function QueryFetchAllCollections() {
+	return useQuery({
+		queryKey: ["collections"],
+		queryFn: fetchCollections,
+		retry: (failureCount, error) => {
+			if (error.cause === 404) return false;
 			return failureCount < 3;
 		},
 	});

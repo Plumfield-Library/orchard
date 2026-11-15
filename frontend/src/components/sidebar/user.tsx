@@ -1,12 +1,12 @@
 import { LogOutIcon, User2Icon } from "lucide-react";
 import { queryClient } from "@/lib/queries";
-import { Avatar, AvatarFallback } from "./ui/avatar";
+import { Avatar, AvatarFallback } from "../ui/avatar";
 import {
 	DropdownMenu,
 	DropdownMenuContent,
 	DropdownMenuItem,
 	DropdownMenuTrigger,
-} from "./ui/dropdown-menu";
+} from "../ui/dropdown-menu";
 
 async function logout() {
 	await fetch("/auth/logout", { method: "POST", credentials: "include" });

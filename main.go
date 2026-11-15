@@ -2,6 +2,7 @@ package main
 
 import (
 	"embed"
+	"library-catalog/internals/api"
 	"library-catalog/internals/auth"
 	"log"
 	"net/http"
@@ -28,6 +29,7 @@ func main() {
 
 	r.Handle("/", handler)
 	r.Mount("/auth", auth.Router())
+	r.Mount("/api", api.Router())
 
 	log.Println("Starting server on :8080")
 	http.ListenAndServe(":8080", r)

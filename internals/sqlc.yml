@@ -10,6 +10,7 @@ sql:
       - "sql/copies.sql"
       - "sql/holds.sql"
       - "sql/patrons.sql"
+      - "sql/collections.sql"
 
     gen:
       go:
