@@ -22,7 +22,7 @@ var content embed.FS
 
 var SessionCookieName = "plumfield-session"
 var MagicLinkCookieName = "plumfield-magic-link"
-var SessionCookieDomain = "plumfieldlibrary.com"
+var SessionCookieDomain = "localhost"
 var DatabaseURL = "catalog.db?_pragma=journal_mode(WAL)&_pragma=busy_timeout(5000)"
 var ErrNoCookieFound = errors.New("no cookie found")
 
@@ -60,15 +60,17 @@ func me(w http.ResponseWriter, r *http.Request) {
 	//
 	// 	}
 	var tokenStr string
-	if err := parseCookie(r, &tokenStr); err != nil {
+	if err := parseCookie(r, &tokenStr); err == nil {
 		client, err := dbclient.New(DatabaseURL)
 		if err != nil {
+			console.Error(err.Error())
 			http.Error(w, "An unexpected error occurred", http.StatusInternalServerError)
 			return
 		}
 
 		claims, err := auth.ValidateToken(tokenStr, *client)
 		if err != nil {
+			console.Error(err.Error())
 			if errors.Is(err, auth.ErrPatronLackingPermissions) || errors.Is(err, dbclient.ErrPatronDoesNotExist) {
 				cookie := &http.Cookie{
 					Name:     SessionCookieName,
@@ -97,6 +99,7 @@ func me(w http.ResponseWriter, r *http.Request) {
 		w.WriteHeader(http.StatusOK)
 
 		if err := json.NewEncoder(w).Encode(body); err != nil {
+			console.Error(err.Error())
 			http.Error(w, "Failed to generate JSON response", http.StatusInternalServerError)
 			return
 		}
@@ -119,12 +122,7 @@ func requestToken(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "Invalid JSON payload: "+err.Error(), http.StatusBadRequest)
 		return
 	}
-	client, err := dbclient.New(DatabaseURL)
-	if err != nil {
-		http.Error(w, "An unexpected error occurred", http.StatusInternalServerError)
-		return
-	}
-	token, err := auth.IssueMagicLinkToken(user.Email, *client)
+	token, err := auth.IssueMagicLinkToken(user.Email)
 	if err != nil {
 		http.Error(w, "An unexpected error occurred", http.StatusInternalServerError)
 		return
@@ -156,6 +154,7 @@ func verify(w http.ResponseWriter, r *http.Request) {
 	if err != nil {
 		console.Error(err.Error())
 		http.Error(w, "Internal server error", http.StatusInternalServerError)
+		return
 	}
 	defer client.Close()
 	cookie, patron, err := auth.IssueToken(token, *client)
@@ -172,6 +171,16 @@ func verify(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "Internal server error", http.StatusInternalServerError)
 		return
 	}
+	http.SetCookie(w, &http.Cookie{
+		Expires:  time.Now().Add(auth.SessionExpTime),
+		Name:     SessionCookieName,
+		Value:    cookie,
+		Path:     "/",
+		HttpOnly: true,
+		Secure:   true,
+		SameSite: http.SameSiteLaxMode,
+		Domain:   SessionCookieDomain,
+	})
 	if err := json.NewEncoder(w).Encode(patron); err != nil {
 		// should never fail, just in case.
 		http.Error(w, "Failed to generate JSON response", http.StatusInternalServerError)
@@ -189,8 +198,6 @@ func verify(w http.ResponseWriter, r *http.Request) {
 		SameSite: http.SameSiteLaxMode,
 		Domain:   SessionCookieDomain,
 	})
-
-	w.WriteHeader(http.StatusOK)
 
 }
 
@@ -218,13 +225,13 @@ func authMiddleware(token string, client dbclient.DbClient) *auth.Patron {
 }
 
 func parseCookie(r *http.Request, target *string) error {
-	tokenSlice := r.CookiesNamed(SessionCookieName)
-	if len(tokenSlice) > 0 {
-		token := tokenSlice[0]
-		target = &token.Value
+
+	cookie, err := r.Cookie(SessionCookieName)
+	if err == nil {
+		*target = cookie.Value
 		return nil
 	}
-	return ErrNoCookieFound
+	return err
 }
 
 func main() {

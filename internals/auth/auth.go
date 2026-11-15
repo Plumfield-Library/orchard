@@ -172,7 +172,7 @@ func IssueToken(magicLinkToken string, db dbclient.DbClient) (string, *Patron, e
 	return token, &authPatron, nil
 }
 
-func IssueMagicLinkToken(email string, db dbclient.DbClient) (string, error) {
+func IssueMagicLinkToken(email string) (string, error) {
 	err := godotenv.Load()
 
 	if err != nil {

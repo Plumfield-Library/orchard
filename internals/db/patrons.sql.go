@@ -51,6 +51,29 @@ func (q *Queries) DeletePatron(ctx context.Context, id int64) (sql.Result, error
 	return q.db.ExecContext(ctx, deletePatron, id)
 }
 
+const fetchPatron = `-- name: FetchPatron :one
+SELECT
+  id, first_name, last_name, can_checkout, can_place_holds, email
+FROM
+  patrons
+WHERE
+  id = ?
+`
+
+func (q *Queries) FetchPatron(ctx context.Context, id int64) (Patron, error) {
+	row := q.db.QueryRowContext(ctx, fetchPatron, id)
+	var i Patron
+	err := row.Scan(
+		&i.ID,
+		&i.FirstName,
+		&i.LastName,
+		&i.CanCheckout,
+		&i.CanPlaceHolds,
+		&i.Email,
+	)
+	return i, err
+}
+
 const freezePatron = `-- name: FreezePatron :execresult
 UPDATE patrons
 SET

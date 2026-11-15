@@ -25,8 +25,6 @@ func New(URL string) (*DbClient, error) {
 	memory := URL == ":memory:"
 	if memory {
 		URL = "file::memory:?_pragma=foreign_keys(1)"
-	} else {
-		URL = URL + "?_pragma=foreign_keys(1)"
 	}
 	conn, err := sql.Open("sqlite", URL)
 	if err != nil {
