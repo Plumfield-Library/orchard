@@ -7,6 +7,7 @@ import (
 	"library-catalog/internals/constants"
 	"library-catalog/internals/dbclient"
 	"net/http"
+	"strconv"
 
 	"github.com/metalblueberry/console"
 )
@@ -15,6 +16,10 @@ type CollectionListResponse struct {
 	Name    string `json:"name"`
 	ID      int    `json:"id"`
 	Lending bool   `json:"lending"`
+}
+type BookResponse struct {
+	Title   string `json:"title"`
+	Authors string `json:"authors"`
 }
 
 func fetchCollections(w http.ResponseWriter, _ *http.Request) {
@@ -43,7 +48,7 @@ func fetchCollections(w http.ResponseWriter, _ *http.Request) {
 	}
 	var collections []CollectionListResponse
 	for _, c := range coll {
-		itm := CollectionListResponse{Name: c.Name, ID: int(c.ID), Lending: c.Lending == 1}
+		itm := CollectionListResponse{Name: c.Name, ID: int(c.ID), Lending: c.Lending}
 		collections = append(collections, itm)
 
 	}
@@ -53,4 +58,60 @@ func fetchCollections(w http.ResponseWriter, _ *http.Request) {
 		http.Error(w, "server error", http.StatusInternalServerError)
 		return
 	}
+}
+
+func fetchBooksByCollection(w http.ResponseWriter, r *http.Request) {
+	client, err := dbclient.New(constants.DatabaseURL)
+	if err != nil {
+		console.Error(err)
+		http.Error(w, "server error", http.StatusInternalServerError)
+		return
+	}
+	ctx := context.Background()
+	o := r.URL.Query().Get("offset")
+	var offset int
+
+	if o == "" {
+		offset = 0
+	} else {
+		v, err := strconv.Atoi(o)
+		if err != nil {
+			http.Error(w, "invalid value for `offset`", http.StatusBadRequest)
+			return
+		}
+		offset = v
+	}
+
+	if q := r.URL.Query().Get("collection"); q != "" {
+		v, err := strconv.Atoi(q)
+		if err != nil {
+			http.Error(w, "invalid value for `collection`", http.StatusBadRequest)
+			return
+		}
+		books, err := client.FetchBooksByCollection(ctx, int64(v), int64(offset))
+		if err != nil {
+			console.Error(err)
+			http.Error(w, "server error", http.StatusInternalServerError)
+			return
+		}
+
+		if err := json.NewEncoder(w).Encode(books); err != nil {
+			console.Error(err)
+			http.Error(w, "server error", http.StatusInternalServerError)
+		}
+
+	} else {
+		books, err := client.FetchBooks(ctx, int64(offset))
+		if err != nil {
+			console.Error(err)
+			http.Error(w, "server error", http.StatusInternalServerError)
+			return
+		}
+
+		if err := json.NewEncoder(w).Encode(books); err != nil {
+			console.Error(err)
+			http.Error(w, "server error", http.StatusInternalServerError)
+		}
+	}
+
 }

@@ -39,10 +39,10 @@ RETURNING
 `
 
 type CreateBookParams struct {
-	Title       string
-	Authors     sql.NullString
-	Description sql.NullString
-	BookReview  sql.NullString
+	Title       string  `json:"title"`
+	Authors     *string `json:"authors"`
+	Description *string `json:"description"`
+	BookReview  *string `json:"book_review"`
 }
 
 func (q *Queries) CreateBook(ctx context.Context, arg CreateBookParams) (int64, error) {
@@ -55,6 +55,100 @@ func (q *Queries) CreateBook(ctx context.Context, arg CreateBookParams) (int64, 
 	var id int64
 	err := row.Scan(&id)
 	return id, err
+}
+
+const fetchBookByCollection = `-- name: FetchBookByCollection :many
+SELECT
+  b.id, b.title, b.authors, b.description, b.book_review, b.created_at
+FROM
+  books b
+  JOIN copies c ON c.book = b.id
+WHERE
+  c.collection = ?
+ORDER BY
+  b.title ASC
+LIMIT
+  100
+OFFSET
+  ?
+`
+
+type FetchBookByCollectionParams struct {
+	Collection int64 `json:"collection"`
+	Offset     int64 `json:"offset"`
+}
+
+func (q *Queries) FetchBookByCollection(ctx context.Context, arg FetchBookByCollectionParams) ([]Book, error) {
+	rows, err := q.db.QueryContext(ctx, fetchBookByCollection, arg.Collection, arg.Offset)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []Book
+	for rows.Next() {
+		var i Book
+		if err := rows.Scan(
+			&i.ID,
+			&i.Title,
+			&i.Authors,
+			&i.Description,
+			&i.BookReview,
+			&i.CreatedAt,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Close(); err != nil {
+		return nil, err
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const fetchBooks = `-- name: FetchBooks :many
+SELECT
+  id, title, authors, description, book_review, created_at
+FROM
+  books
+ORDER BY
+  title ASC
+LIMIT
+  100
+OFFSET
+  ?
+`
+
+func (q *Queries) FetchBooks(ctx context.Context, offset int64) ([]Book, error) {
+	rows, err := q.db.QueryContext(ctx, fetchBooks, offset)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []Book
+	for rows.Next() {
+		var i Book
+		if err := rows.Scan(
+			&i.ID,
+			&i.Title,
+			&i.Authors,
+			&i.Description,
+			&i.BookReview,
+			&i.CreatedAt,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Close(); err != nil {
+		return nil, err
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
 }
 
 const listBooks = `-- name: ListBooks :many
@@ -108,11 +202,11 @@ WHERE
 `
 
 type UpdateBookParams struct {
-	Title       sql.NullString
-	Authors     sql.NullString
-	Description sql.NullString
-	BookReview  sql.NullString
-	ID          int64
+	Title       *string `json:"title"`
+	Authors     *string `json:"authors"`
+	Description *string `json:"description"`
+	BookReview  *string `json:"book_review"`
+	ID          int64   `json:"id"`
 }
 
 func (q *Queries) UpdateBook(ctx context.Context, arg UpdateBookParams) (sql.Result, error) {

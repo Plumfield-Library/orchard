@@ -16,6 +16,8 @@ var ErrBookDoesNotExist = errors.New("book does not exist")
 // Error returned when UpdateBook is unable to update a book
 var ErrUnableToUpdateBook = errors.New("unable to update book")
 
+var ErrUnabletoFetchBooks = errors.New("unable to fetch books")
+
 // CreateBook creates a new book in the database.
 //
 // When sqlite errors out, CreateBook will print the error and then return ErrUnableToCreateBook
@@ -52,4 +54,20 @@ func (d *DbClient) CountCopiesForBook(ctx context.Context, book int64) (int, err
 		return 0, fmt.Errorf("%w: %w", ErrUnableToFetchCopies, err)
 	}
 	return int(count), nil
+}
+
+func (d *DbClient) FetchBooksByCollection(ctx context.Context, collection int64, offset int64) ([]db.Book, error) {
+	books, err := d.conn.FetchBookByCollection(ctx, db.FetchBookByCollectionParams{Collection: collection, Offset: offset})
+	if err != nil {
+		return nil, fmt.Errorf("%w: %w", ErrUnabletoFetchBooks, err)
+	}
+	return books, nil
+}
+
+func (d *DbClient) FetchBooks(ctx context.Context, offset int64) ([]db.Book, error) {
+	books, err := d.conn.FetchBooks(ctx, offset)
+	if err != nil {
+		return nil, fmt.Errorf("%w: %w", ErrUnabletoFetchBooks, err)
+	}
+	return books, nil
 }

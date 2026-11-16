@@ -7,7 +7,6 @@ package db
 
 import (
 	"context"
-	"database/sql"
 )
 
 const countCopiesForBook = `-- name: CountCopiesForBook :one
@@ -36,9 +35,9 @@ RETURNING
 `
 
 type CreateCopyParams struct {
-	Collection int64
-	Format     string
-	Book       int64
+	Collection int64  `json:"collection"`
+	Format     string `json:"format"`
+	Book       int64  `json:"book"`
 }
 
 func (q *Queries) CreateCopy(ctx context.Context, arg CreateCopyParams) (int64, error) {
@@ -57,7 +56,7 @@ WHERE
   barcode = ?
 `
 
-func (q *Queries) FetchCopyByBarcode(ctx context.Context, barcode sql.NullString) (Copy, error) {
+func (q *Queries) FetchCopyByBarcode(ctx context.Context, barcode *string) (Copy, error) {
 	row := q.db.QueryRowContext(ctx, fetchCopyByBarcode, barcode)
 	var i Copy
 	err := row.Scan(
@@ -85,8 +84,8 @@ RETURNING
 `
 
 type InventoryCopyParams struct {
-	Status string
-	ID     int64
+	Status string `json:"status"`
+	ID     int64  `json:"id"`
 }
 
 func (q *Queries) InventoryCopy(ctx context.Context, arg InventoryCopyParams) (string, error) {
@@ -150,10 +149,10 @@ RETURNING
 `
 
 type UpdateCopyParams struct {
-	Status     string
-	Barcode    sql.NullString
-	Collection int64
-	ID         int64
+	Status     string  `json:"status"`
+	Barcode    *string `json:"barcode"`
+	Collection int64   `json:"collection"`
+	ID         int64   `json:"id"`
 }
 
 func (q *Queries) UpdateCopy(ctx context.Context, arg UpdateCopyParams) (int64, error) {

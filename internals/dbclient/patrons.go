@@ -81,7 +81,7 @@ func (d *DbClient) CheckPatronAbilities(ctx context.Context, ID int) (Error erro
 		}
 		return fmt.Errorf("%w: %w", ErrUnableToFetchPatron, err), false, false
 	}
-	return nil, patron.CanCheckout == 1, patron.CanPlaceHolds == 1
+	return nil, patron.CanCheckout, patron.CanPlaceHolds
 
 }
 

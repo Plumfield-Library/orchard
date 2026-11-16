@@ -34,3 +34,30 @@ SET -- Note: you can not set a field to null via this query.
   book_review = COALESCE(sqlc.narg ('book_review'), book_review)
 WHERE
   id = sqlc.arg ('id');
+
+-- name: FetchBookByCollection :many
+SELECT
+  b.*
+FROM
+  books b
+  JOIN copies c ON c.book = b.id
+WHERE
+  c.collection = ?
+ORDER BY
+  b.title ASC
+LIMIT
+  100
+OFFSET
+  ?;
+
+-- name: FetchBooks :many
+SELECT
+  *
+FROM
+  books
+ORDER BY
+  title ASC
+LIMIT
+  100
+OFFSET
+  ?;

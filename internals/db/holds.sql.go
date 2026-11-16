@@ -7,7 +7,6 @@ package db
 
 import (
 	"context"
-	"database/sql"
 )
 
 const fetchActiveHoldsForBook = `-- name: FetchActiveHoldsForBook :many
@@ -65,14 +64,14 @@ ORDER BY
 `
 
 type FetchAllHoldsRow struct {
-	ID          int64
-	Title       string
-	Authors     sql.NullString
-	Description sql.NullString
-	BookReview  sql.NullString
-	CreatedAt   string
-	PlacedAt    string
-	ExpiresAt   string
+	ID          int64   `json:"id"`
+	Title       string  `json:"title"`
+	Authors     *string `json:"authors"`
+	Description *string `json:"description"`
+	BookReview  *string `json:"book_review"`
+	CreatedAt   string  `json:"created_at"`
+	PlacedAt    string  `json:"placed_at"`
+	ExpiresAt   string  `json:"expires_at"`
 }
 
 func (q *Queries) FetchAllHolds(ctx context.Context, email string) ([]FetchAllHoldsRow, error) {

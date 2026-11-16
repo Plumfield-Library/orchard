@@ -5,6 +5,7 @@ import (
 	"database/sql"
 	"errors"
 	"fmt"
+	"library-catalog/internals/db"
 	"library-catalog/internals/dbclient"
 	"os"
 	"time"
@@ -14,21 +15,13 @@ import (
 	"github.com/metalblueberry/console"
 )
 
-type Patron struct {
-	UserID        int    `json:"user_id"`
-	FirstName     string `json:"first_name"`
-	LastName      string `json:"last_name"`
-	Email         string `json:"email"`
-	CanCheckout   bool   `json:"can_checkout"`
-	CanPlaceHolds bool   `json:"can_place_holds"`
-}
 type EmailRequest struct {
 	Email string `json:"email"`
 	jwt.RegisteredClaims
 }
 
 type CustomClaims struct {
-	Patron
+	db.Patron
 	jwt.RegisteredClaims
 }
 
@@ -90,7 +83,7 @@ func VerifyMagicLinkToken(tokenString string) (*EmailRequest, error) {
 
 }
 
-func GenerateToken(p Patron, secret []byte) (string, error) {
+func GenerateToken(p db.Patron, secret []byte) (string, error) {
 	now := time.Now()
 	claims := CustomClaims{
 		Patron: p,
@@ -129,7 +122,7 @@ func ValidateTokenString(tokenString string, secret []byte) (*CustomClaims, erro
 }
 
 // IssueToken validates a magic link token (magicLinkToken), fetches the patron from the database, and then returns a session token
-func IssueToken(magicLinkToken string, db dbclient.DbClient) (string, *Patron, error) {
+func IssueToken(magicLinkToken string, db dbclient.DbClient) (string, *db.Patron, error) {
 
 	err := godotenv.Load()
 
@@ -155,21 +148,13 @@ func IssueToken(magicLinkToken string, db dbclient.DbClient) (string, *Patron, e
 	if err != nil {
 		return "", nil, fmt.Errorf("%w: %w", ErrUnableToGenerateToken, err)
 	}
-	authPatron := Patron{
-		UserID:        int(patron.ID),
-		Email:         patron.Email,
-		FirstName:     patron.FirstName,
-		LastName:      patron.LastName,
-		CanCheckout:   patron.CanCheckout == 1,
-		CanPlaceHolds: patron.CanPlaceHolds == 1,
-	}
-	token, err := GenerateToken(authPatron, secret)
+	token, err := GenerateToken(*patron, secret)
 
 	if err != nil {
 		return "", nil, fmt.Errorf("%w: %w", ErrUnableToGenerateToken, err)
 	}
 
-	return token, &authPatron, nil
+	return token, patron, nil
 }
 
 func IssueMagicLinkToken(email string) (string, error) {
@@ -205,7 +190,7 @@ func ValidateToken(token string, db dbclient.DbClient) (*CustomClaims, error) {
 		return nil, fmt.Errorf("%w: %w", ErrUnableToVerifyToken, err)
 	}
 	ctx := context.Background()
-	err, Checkout, PlaceHolds := db.CheckPatronAbilities(ctx, claims.UserID)
+	err, Checkout, PlaceHolds := db.CheckPatronAbilities(ctx, int(claims.Patron.ID))
 	if err != nil {
 		return nil, fmt.Errorf("%w: %w", ErrUnableToVerifyToken, err)
 	}

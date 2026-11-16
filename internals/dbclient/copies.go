@@ -46,7 +46,7 @@ func (d *DbClient) FetchCopies(ctx context.Context, book int64) ([]db.Copy, erro
 }
 
 func (d *DbClient) FetchCopyByBarcode(ctx context.Context, barcode string) (db.Copy, error) {
-	copy, err := d.conn.FetchCopyByBarcode(ctx, NewNullString(barcode))
+	copy, err := d.conn.FetchCopyByBarcode(ctx, &barcode)
 	if err != nil {
 		return db.Copy{}, fmt.Errorf("%w: %w", ErrUnableToFetchCopies, err)
 	}

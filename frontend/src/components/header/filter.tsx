@@ -1,6 +1,7 @@
 import type { ReactElement } from "react";
+import type { Collection } from "@/dbtypes";
 import { useFilterState } from "@/lib/filterContext";
-import type { Collection, CollectionList } from "@/types";
+import type { CollectionList } from "@/types";
 import {
 	Combobox,
 	ComboboxContent,

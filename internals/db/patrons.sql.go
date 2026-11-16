@@ -24,11 +24,11 @@ VALUES
 `
 
 type CreatePatronParams struct {
-	FirstName     string
-	LastName      string
-	CanCheckout   int64
-	CanPlaceHolds int64
-	Email         string
+	FirstName     string `json:"first_name"`
+	LastName      string `json:"last_name"`
+	CanCheckout   bool   `json:"can_checkout"`
+	CanPlaceHolds bool   `json:"can_place_holds"`
+	Email         string `json:"email"`
 }
 
 func (q *Queries) CreatePatron(ctx context.Context, arg CreatePatronParams) (sql.Result, error) {
@@ -150,12 +150,12 @@ WHERE
 `
 
 type UpdatePatronParams struct {
-	FirstName     sql.NullString
-	LastName      sql.NullString
-	Email         sql.NullString
-	CanCheckout   sql.NullInt64
-	CanPlaceHolds sql.NullInt64
-	ID            int64
+	FirstName     *string `json:"first_name"`
+	LastName      *string `json:"last_name"`
+	Email         *string `json:"email"`
+	CanCheckout   *bool   `json:"can_checkout"`
+	CanPlaceHolds *bool   `json:"can_place_holds"`
+	ID            int64   `json:"id"`
 }
 
 func (q *Queries) UpdatePatron(ctx context.Context, arg UpdatePatronParams) (sql.Result, error) {

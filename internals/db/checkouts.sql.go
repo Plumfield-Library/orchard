@@ -54,9 +54,9 @@ RETURNING
 `
 
 type CreateCheckoutParams struct {
-	ExpiresAt string
-	PatronID  int64
-	ID        int64
+	ExpiresAt string `json:"expires_at"`
+	PatronID  int64  `json:"patron_id"`
+	ID        int64  `json:"id"`
 }
 
 func (q *Queries) CreateCheckout(ctx context.Context, arg CreateCheckoutParams) (int64, error) {
@@ -76,8 +76,8 @@ WHERE
 `
 
 type ExtendDueDatesParams struct {
-	ExpiresAt string
-	CopyIds   []int64
+	ExpiresAt string  `json:"expires_at"`
+	CopyIds   []int64 `json:"copy_ids"`
 }
 
 func (q *Queries) ExtendDueDates(ctx context.Context, arg ExtendDueDatesParams) (sql.Result, error) {

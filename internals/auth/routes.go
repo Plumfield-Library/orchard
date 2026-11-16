@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"library-catalog/internals/constants"
+	"library-catalog/internals/db"
 	"library-catalog/internals/dbclient"
 	"net/http"
 	"time"
@@ -182,7 +183,7 @@ func logOut(w http.ResponseWriter, _ *http.Request) {
 	http.SetCookie(w, cookie)
 }
 
-func authMiddleware(token string, client dbclient.DbClient) *Patron {
+func authMiddleware(token string, client dbclient.DbClient) *db.Patron {
 	claims, err := ValidateToken(token, client)
 	if err != nil {
 		// log the error; return nil

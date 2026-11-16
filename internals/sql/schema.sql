@@ -7,7 +7,7 @@ CREATE TABLE IF NOT EXISTS "classes" (
   "id" INTEGER PRIMARY KEY NOT NULL,
   "title" TEXT NOT NULL,
   "capacity" INTEGER NOT NULL,
-  "active" INT NOT NULL DEFAULT 1
+  "active" BOOLEAN NOT NULL
 );
 
 CREATE TABLE IF NOT EXISTS "book_series" (
@@ -65,7 +65,7 @@ CREATE TABLE IF NOT EXISTS "tags_books" (
 CREATE TABLE IF NOT EXISTS "collections" (
   "id" INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL,
   "name" TEXT NOT NULL UNIQUE,
-  "lending" INTEGER NOT NULL DEFAULT 1
+  "lending" BOOLEAN NOT NULL
 );
 
 CREATE TABLE IF NOT EXISTS "copies" (
@@ -85,8 +85,8 @@ CREATE TABLE IF NOT EXISTS "patrons" (
   "id" INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL,
   "first_name" TEXT NOT NULL,
   "last_name" TEXT NOT NULL,
-  "can_checkout" INTEGER NOT NULL DEFAULT 1,
-  "can_place_holds" INTEGER NOT NULL DEFAULT 1,
+  "can_checkout" BOOLEAN NOT NULL,
+  "can_place_holds" BOOLEAN NOT NULL,
   "email" TEXT NOT NULL UNIQUE,
   CHECK ("email" = lower("email")),
   CHECK ("email" = trim("email"))

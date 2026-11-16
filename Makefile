@@ -1,6 +1,7 @@
 .PHONY: api
 sql:
 	cd internals/ && /opt/homebrew/bin/sqlc generate
+	cd genzod/ && go run . ../internals/db > ../frontend/src/dbtypes.ts
 test:
 	cd internals/openlibrary && go test --cover
 	# TODO: Add client tests
