@@ -11,15 +11,7 @@ function Index() {
 	return (
 		<div className="p-2">
 			<div className="flex flex-col gap-2 pt-2">
-				{books
-					? books.map((b) => (
-							<BookListCard
-								title={b.title}
-								href="#"
-								description={b.authors ?? ""}
-							/>
-						))
-					: ""}
+				{books ? books.map((b) => <BookListCard book={b} />) : ""}
 			</div>
 		</div>
 	);

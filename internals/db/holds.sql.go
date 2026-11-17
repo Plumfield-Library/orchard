@@ -50,7 +50,7 @@ func (q *Queries) FetchActiveHoldsForBook(ctx context.Context, bookID int64) ([]
 
 const fetchAllHolds = `-- name: FetchAllHolds :many
 SELECT
-  b.id, b.title, b.authors, b.description, b.book_review, b.created_at,
+  b.id, b.title, b.authors, b.description, b.book_review, b.created_at, b.collection,
   h.placed_at,
   h.expires_at
 FROM
@@ -70,6 +70,7 @@ type FetchAllHoldsRow struct {
 	Description *string `json:"description"`
 	BookReview  *string `json:"book_review"`
 	CreatedAt   string  `json:"created_at"`
+	Collection  int64   `json:"collection"`
 	PlacedAt    string  `json:"placed_at"`
 	ExpiresAt   string  `json:"expires_at"`
 }
@@ -90,6 +91,7 @@ func (q *Queries) FetchAllHolds(ctx context.Context, email string) ([]FetchAllHo
 			&i.Description,
 			&i.BookReview,
 			&i.CreatedAt,
+			&i.Collection,
 			&i.PlacedAt,
 			&i.ExpiresAt,
 		); err != nil {

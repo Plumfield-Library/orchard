@@ -9,11 +9,11 @@ export const CreateBookParamsSchema = z.object({
 });
 export type CreateBookParams = z.infer<typeof CreateBookParamsSchema>;
 
-export const FetchBookByCollectionParamsSchema = z.object({
+export const FetchBooksByCollectionParamsSchema = z.object({
   collection: z.number(),
   offset: z.number(),
 });
-export type FetchBookByCollectionParams = z.infer<typeof FetchBookByCollectionParamsSchema>;
+export type FetchBooksByCollectionParams = z.infer<typeof FetchBooksByCollectionParamsSchema>;
 
 export const UpdateBookParamsSchema = z.object({
   title: z.string().nullable(),
@@ -65,6 +65,7 @@ export const FetchAllHoldsRowSchema = z.object({
   description: z.string().nullable(),
   book_review: z.string().nullable(),
   created_at: z.string(),
+  collection: z.number(),
   placed_at: z.string(),
   expires_at: z.string(),
 });
@@ -77,6 +78,7 @@ export const BookSchema = z.object({
   description: z.string().nullable(),
   book_review: z.string().nullable(),
   created_at: z.string(),
+  collection: z.number(),
 });
 export type Book = z.infer<typeof BookSchema>;
 
@@ -86,6 +88,23 @@ export const BookSeriesSchema = z.object({
   series_number: z.number().nullable(),
 });
 export type BookSeries = z.infer<typeof BookSeriesSchema>;
+
+export const BranchSchema = z.object({
+  id: z.number(),
+});
+export type Branch = z.infer<typeof BranchSchema>;
+
+export const BranchCollectionSchema = z.object({
+  branch: z.number(),
+  collection: z.number(),
+});
+export type BranchCollection = z.infer<typeof BranchCollectionSchema>;
+
+export const BranchPatronSchema = z.object({
+  branch: z.number(),
+  patron: z.number(),
+});
+export type BranchPatron = z.infer<typeof BranchPatronSchema>;
 
 export const CheckoutSchema = z.object({
   placed_at: z.string(),

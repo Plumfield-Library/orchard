@@ -11,12 +11,27 @@ type Book struct {
 	Description *string `json:"description"`
 	BookReview  *string `json:"book_review"`
 	CreatedAt   string  `json:"created_at"`
+	Collection  int64   `json:"collection"`
 }
 
 type BookSeries struct {
 	Book         int64  `json:"book"`
 	Series       int64  `json:"series"`
 	SeriesNumber *int64 `json:"series_number"`
+}
+
+type Branch struct {
+	ID int64 `json:"id"`
+}
+
+type BranchCollection struct {
+	Branch     int64 `json:"branch"`
+	Collection int64 `json:"collection"`
+}
+
+type BranchPatron struct {
+	Branch int64 `json:"branch"`
+	Patron int64 `json:"patron"`
 }
 
 type Checkout struct {

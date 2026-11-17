@@ -1,11 +1,3 @@
--- name: ListBooks :many
-SELECT
-  *
-FROM
-  books
-ORDER BY
-  title;
-
 -- name: CreateBook :one
 INSERT INTO
   books (title, authors, description, book_review)
@@ -35,16 +27,15 @@ SET -- Note: you can not set a field to null via this query.
 WHERE
   id = sqlc.arg ('id');
 
--- name: FetchBookByCollection :many
+-- name: FetchBooksByCollection :many
 SELECT
-  b.*
+  *
 FROM
-  books b
-  JOIN copies c ON c.book = b.id
+  books
 WHERE
-  c.collection = ?
+  collection = ?
 ORDER BY
-  b.title ASC
+  title ASC
 LIMIT
   100
 OFFSET
@@ -61,3 +52,11 @@ LIMIT
   100
 OFFSET
   ?;
+
+-- name: FetchBookById :one
+SELECT
+  *
+FROM
+  books
+WHERE
+  id = ?;

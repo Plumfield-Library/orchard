@@ -57,60 +57,33 @@ func (q *Queries) CreateBook(ctx context.Context, arg CreateBookParams) (int64, 
 	return id, err
 }
 
-const fetchBookByCollection = `-- name: FetchBookByCollection :many
+const fetchBookById = `-- name: FetchBookById :one
 SELECT
-  b.id, b.title, b.authors, b.description, b.book_review, b.created_at
+  id, title, authors, description, book_review, created_at, collection
 FROM
-  books b
-  JOIN copies c ON c.book = b.id
+  books
 WHERE
-  c.collection = ?
-ORDER BY
-  b.title ASC
-LIMIT
-  100
-OFFSET
-  ?
+  id = ?
 `
 
-type FetchBookByCollectionParams struct {
-	Collection int64 `json:"collection"`
-	Offset     int64 `json:"offset"`
-}
-
-func (q *Queries) FetchBookByCollection(ctx context.Context, arg FetchBookByCollectionParams) ([]Book, error) {
-	rows, err := q.db.QueryContext(ctx, fetchBookByCollection, arg.Collection, arg.Offset)
-	if err != nil {
-		return nil, err
-	}
-	defer rows.Close()
-	var items []Book
-	for rows.Next() {
-		var i Book
-		if err := rows.Scan(
-			&i.ID,
-			&i.Title,
-			&i.Authors,
-			&i.Description,
-			&i.BookReview,
-			&i.CreatedAt,
-		); err != nil {
-			return nil, err
-		}
-		items = append(items, i)
-	}
-	if err := rows.Close(); err != nil {
-		return nil, err
-	}
-	if err := rows.Err(); err != nil {
-		return nil, err
-	}
-	return items, nil
+func (q *Queries) FetchBookById(ctx context.Context, id int64) (Book, error) {
+	row := q.db.QueryRowContext(ctx, fetchBookById, id)
+	var i Book
+	err := row.Scan(
+		&i.ID,
+		&i.Title,
+		&i.Authors,
+		&i.Description,
+		&i.BookReview,
+		&i.CreatedAt,
+		&i.Collection,
+	)
+	return i, err
 }
 
 const fetchBooks = `-- name: FetchBooks :many
 SELECT
-  id, title, authors, description, book_review, created_at
+  id, title, authors, description, book_review, created_at, collection
 FROM
   books
 ORDER BY
@@ -137,6 +110,7 @@ func (q *Queries) FetchBooks(ctx context.Context, offset int64) ([]Book, error) 
 			&i.Description,
 			&i.BookReview,
 			&i.CreatedAt,
+			&i.Collection,
 		); err != nil {
 			return nil, err
 		}
@@ -151,17 +125,28 @@ func (q *Queries) FetchBooks(ctx context.Context, offset int64) ([]Book, error) 
 	return items, nil
 }
 
-const listBooks = `-- name: ListBooks :many
+const fetchBooksByCollection = `-- name: FetchBooksByCollection :many
 SELECT
-  id, title, authors, description, book_review, created_at
+  id, title, authors, description, book_review, created_at, collection
 FROM
   books
+WHERE
+  collection = ?
 ORDER BY
-  title
+  title ASC
+LIMIT
+  100
+OFFSET
+  ?
 `
 
-func (q *Queries) ListBooks(ctx context.Context) ([]Book, error) {
-	rows, err := q.db.QueryContext(ctx, listBooks)
+type FetchBooksByCollectionParams struct {
+	Collection int64 `json:"collection"`
+	Offset     int64 `json:"offset"`
+}
+
+func (q *Queries) FetchBooksByCollection(ctx context.Context, arg FetchBooksByCollectionParams) ([]Book, error) {
+	rows, err := q.db.QueryContext(ctx, fetchBooksByCollection, arg.Collection, arg.Offset)
 	if err != nil {
 		return nil, err
 	}
@@ -176,6 +161,7 @@ func (q *Queries) ListBooks(ctx context.Context) ([]Book, error) {
 			&i.Description,
 			&i.BookReview,
 			&i.CreatedAt,
+			&i.Collection,
 		); err != nil {
 			return nil, err
 		}

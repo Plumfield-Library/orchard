@@ -2,6 +2,7 @@ package api
 
 import (
 	"context"
+	"database/sql"
 	"encoding/json"
 	"errors"
 	"library-catalog/internals/constants"
@@ -9,6 +10,7 @@ import (
 	"net/http"
 	"strconv"
 
+	"github.com/go-chi/chi/v5"
 	"github.com/metalblueberry/console"
 )
 
@@ -112,6 +114,32 @@ func fetchBooksByCollection(w http.ResponseWriter, r *http.Request) {
 			console.Error(err)
 			http.Error(w, "server error", http.StatusInternalServerError)
 		}
+	}
+
+}
+
+func fetchBook(w http.ResponseWriter, r *http.Request) {
+	id, err := strconv.ParseInt(chi.URLParam(r, "id"), 10, 64)
+	if err != nil {
+		console.Error(err)
+		http.Error(w, "invalid id", http.StatusBadRequest)
+		return
+	}
+	conn, err := dbclient.New(constants.DatabaseURL)
+	if err != nil {
+		console.Error(err)
+		http.Error(w, "server error", http.StatusInternalServerError)
+	}
+	defer conn.Close()
+	ctx := context.Background()
+	book, err := conn.FetchBook(ctx, id)
+	if errors.Is(err, sql.ErrNoRows) {
+		http.Error(w, "no book found for id", http.StatusNotFound)
+		return
+	}
+	if err := json.NewEncoder(w).Encode(*book); err != nil {
+		console.Error(err)
+		http.Error(w, "server error", http.StatusInternalServerError)
 	}
 
 }
