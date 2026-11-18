@@ -1,0 +1,6 @@
+packages:
+  - path: "library-catalog/internals/db"
+    output_path: "./tmp/tygo/out.ts"
+    optional_type: "null"
+    exclude_files:
+      - "db.go"
