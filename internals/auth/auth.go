@@ -5,14 +5,12 @@ import (
 	"database/sql"
 	"errors"
 	"fmt"
+	"library-catalog/internals/constants"
 	"library-catalog/internals/db"
 	"library-catalog/internals/dbclient"
-	"os"
 	"time"
 
 	"github.com/golang-jwt/jwt/v5"
-	"github.com/joho/godotenv"
-	"github.com/metalblueberry/console"
 )
 
 type EmailRequest struct {
@@ -54,14 +52,6 @@ func GenerateMagicLinkToken(email string, secret []byte) (string, error) {
 	return jwt.NewWithClaims(jwt.SigningMethodHS256, claims).SignedString(secret)
 }
 func VerifyMagicLinkToken(tokenString string) (*EmailRequest, error) {
-	err := godotenv.Load()
-
-	if err != nil {
-		console.Error("Unable to load .env")
-		return nil, fmt.Errorf("%w: %w", ErrUnableToVerifyToken, err)
-	}
-
-	secret := []byte(os.Getenv(secretEnvKey))
 	parser := jwt.NewParser(
 		jwt.WithValidMethods([]string{"HS256"}),
 		jwt.WithAllAudiences(magiclink),
@@ -70,7 +60,8 @@ func VerifyMagicLinkToken(tokenString string) (*EmailRequest, error) {
 		jwt.WithIssuer(issuer),
 	)
 	token, err := parser.ParseWithClaims(tokenString, &EmailRequest{}, func(t *jwt.Token) (interface{}, error) {
-		return secret, nil
+		var cfg constants.Secrets
+		return cfg.JWTtoken.RevealBytes(), nil
 	})
 	if err != nil {
 		return nil, err
@@ -124,14 +115,7 @@ func ValidateTokenString(tokenString string, secret []byte) (*CustomClaims, erro
 // IssueToken validates a magic link token (magicLinkToken), fetches the patron from the database, and then returns a session token
 func IssueToken(magicLinkToken string, db dbclient.DbClient) (string, *db.Patron, error) {
 
-	err := godotenv.Load()
-
-	if err != nil {
-		console.Error("Unable to load .env")
-		return "", nil, fmt.Errorf("%w: %w", ErrUnableToVerifyToken, err)
-	}
-
-	secret := []byte(os.Getenv(secretEnvKey))
+	var cfg constants.Secrets
 	claims, err := VerifyMagicLinkToken(magicLinkToken)
 
 	if err != nil {
@@ -148,7 +132,7 @@ func IssueToken(magicLinkToken string, db dbclient.DbClient) (string, *db.Patron
 	if err != nil {
 		return "", nil, fmt.Errorf("%w: %w", ErrUnableToGenerateToken, err)
 	}
-	token, err := GenerateToken(*patron, secret)
+	token, err := GenerateToken(*patron, cfg.JWTtoken.RevealBytes())
 
 	if err != nil {
 		return "", nil, fmt.Errorf("%w: %w", ErrUnableToGenerateToken, err)
@@ -158,15 +142,9 @@ func IssueToken(magicLinkToken string, db dbclient.DbClient) (string, *db.Patron
 }
 
 func IssueMagicLinkToken(email string) (string, error) {
-	err := godotenv.Load()
 
-	if err != nil {
-		console.Error("Unable to load .env")
-		return "", fmt.Errorf("%w: %w", ErrUnableToGenerateToken, err)
-	}
-
-	secret := []byte(os.Getenv(secretEnvKey))
-	token, err := GenerateMagicLinkToken(email, secret)
+	var cfg constants.Secrets
+	token, err := GenerateMagicLinkToken(email, cfg.JWTtoken.RevealBytes())
 	if err != nil {
 		return "", err
 	}
@@ -177,15 +155,8 @@ func IssueMagicLinkToken(email string) (string, error) {
 // TODO: add UpdateCookie function to update sessions when a patron's auth level changes.
 
 func ValidateToken(token string, db dbclient.DbClient) (*CustomClaims, error) {
-	err := godotenv.Load()
-
-	if err != nil {
-		console.Error("Unable to load .env")
-		return nil, fmt.Errorf("%w: %w", ErrUnableToVerifyToken, err)
-	}
-
-	secret := []byte(os.Getenv(secretEnvKey))
-	claims, err := ValidateTokenString(token, secret)
+	var cfg constants.Secrets
+	claims, err := ValidateTokenString(token, cfg.JWTtoken.RevealBytes())
 	if err != nil {
 		return nil, fmt.Errorf("%w: %w", ErrUnableToVerifyToken, err)
 	}
