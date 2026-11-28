@@ -5,6 +5,8 @@ import * as generated from "./database.gen";
 
 export type CreateBookParams = z.infer<typeof generated.createBookParamsSchema>;
 
+export type FetchBookByIdRow = z.infer<typeof generated.fetchBookByIdRowSchema>;
+
 export type FetchBooksByCollectionParams = z.infer<typeof generated.fetchBooksByCollectionParamsSchema>;
 
 export type UpdateBookParams = z.infer<typeof generated.updateBookParamsSchema>;

@@ -1,26 +1,40 @@
 import { BookOpen } from "lucide-react";
 import type { Book } from "@/dbtypes";
+import { QueryFetchAllCollections } from "@/lib/queries";
+import { Badge } from "./ui/badge";
 import {
 	Item,
+	ItemActions,
 	ItemContent,
 	ItemDescription,
 	ItemMedia,
 	ItemTitle,
 } from "./ui/item";
 
-export const BookListCard = ({ book }: { book: Book }) => (
-	<Item
-		variant="outline"
-		render={
-			<a href={`/books/${book.id}`}>
-				<ItemMedia variant="image">
-					<BookOpen />
-				</ItemMedia>
-				<ItemContent>
-					<ItemTitle>{book.title}</ItemTitle>
-					<ItemDescription>{book.authors}</ItemDescription>
-				</ItemContent>
-			</a>
-		}
-	></Item>
-);
+export const BookListCard = ({ book }: { book: Book }) => {
+	const { data: collections } = QueryFetchAllCollections();
+	const collection = collections?.filter((c) => c.id === book.collection)[0];
+	return (
+		<Item
+			variant="outline"
+			render={
+				<a href={`/books/${book.id}`}>
+					<ItemMedia variant="image">
+						<BookOpen />
+					</ItemMedia>
+					<ItemContent>
+						<ItemTitle>{book.title}</ItemTitle>
+						<ItemDescription>{book.authors}</ItemDescription>
+					</ItemContent>
+					<ItemActions>
+						{collection ? (
+							<Badge variant="outline">{collection.name}</Badge>
+						) : (
+							""
+						)}
+					</ItemActions>
+				</a>
+			}
+		></Item>
+	);
+};

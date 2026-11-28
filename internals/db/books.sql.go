@@ -59,16 +59,40 @@ func (q *Queries) CreateBook(ctx context.Context, arg CreateBookParams) (int64, 
 
 const fetchBookById = `-- name: FetchBookById :one
 SELECT
-  id, title, authors, description, book_review, created_at, collection
+  b.id, b.title, b.authors, b.description, b.book_review, b.created_at, b.collection,
+  CAST(
+    COALESCE(
+      json_group_array(json_object('id', t.id, 'name', t.name)) FILTER (
+        WHERE
+          t.id IS NOT NULL
+      ),
+      '[]'
+    ) AS TEXT
+  ) AS tags
 FROM
-  books
+  books b
+  LEFT JOIN tags_books tb ON b.id = tb.book
+  LEFT JOIN tags t ON t.id = tb.tag
 WHERE
-  id = ?
+  b.id = ?
+GROUP BY
+  b.id
 `
 
-func (q *Queries) FetchBookById(ctx context.Context, id int64) (Book, error) {
+type FetchBookByIdRow struct {
+	ID          int64   `json:"id"`
+	Title       string  `json:"title"`
+	Authors     *string `json:"authors"`
+	Description *string `json:"description"`
+	BookReview  *string `json:"book_review"`
+	CreatedAt   string  `json:"created_at"`
+	Collection  int64   `json:"collection"`
+	Tags        string  `json:"tags"`
+}
+
+func (q *Queries) FetchBookById(ctx context.Context, id int64) (FetchBookByIdRow, error) {
 	row := q.db.QueryRowContext(ctx, fetchBookById, id)
-	var i Book
+	var i FetchBookByIdRow
 	err := row.Scan(
 		&i.ID,
 		&i.Title,
@@ -77,6 +101,7 @@ func (q *Queries) FetchBookById(ctx context.Context, id int64) (Book, error) {
 		&i.BookReview,
 		&i.CreatedAt,
 		&i.Collection,
+		&i.Tags,
 	)
 	return i, err
 }

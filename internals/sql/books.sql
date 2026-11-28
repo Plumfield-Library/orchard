@@ -55,8 +55,21 @@ OFFSET
 
 -- name: FetchBookById :one
 SELECT
-  *
+  b.*,
+  CAST(
+    COALESCE(
+      json_group_array(json_object('id', t.id, 'name', t.name)) FILTER (
+        WHERE
+          t.id IS NOT NULL
+      ),
+      '[]'
+    ) AS TEXT
+  ) AS tags
 FROM
-  books
+  books b
+  LEFT JOIN tags_books tb ON b.id = tb.book
+  LEFT JOIN tags t ON t.id = tb.tag
 WHERE
-  id = ?;
+  b.id = ?
+GROUP BY
+  b.id;

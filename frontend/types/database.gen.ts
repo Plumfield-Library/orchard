@@ -8,6 +8,17 @@ export const createBookParamsSchema = z.object({
     book_review: z.string().nullable()
 });
 
+export const fetchBookByIdRowSchema = z.object({
+    id: z.number(),
+    title: z.string(),
+    authors: z.string().nullable(),
+    description: z.string().nullable(),
+    book_review: z.string().nullable(),
+    created_at: z.string(),
+    collection: z.number(),
+    tags: z.string()
+});
+
 export const fetchBooksByCollectionParamsSchema = z.object({
     collection: z.number(),
     offset: z.number()

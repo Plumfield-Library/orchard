@@ -4,8 +4,17 @@
 @import "@fontsource-variable/roboto-mono";
 @import "@fontsource-variable/geist";
 @import "@fontsource-variable/merriweather";
+@import "./typeset.css";
 
 @custom-variant dark (&:is(.dark *));
+.typeset-docs {
+  --typeset-font-body: var(--font-serif);
+  --typeset-font-heading: var(--font-serif);
+  --typeset-font-mono: var(--font-mono);
+  --typeset-size: 15px;
+  --typeset-leading: 1.75;
+  --typeset-flow: 1.25em;
+}
 
 @theme inline {
   --font-heading: var(--font-sans);

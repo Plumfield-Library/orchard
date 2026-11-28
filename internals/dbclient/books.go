@@ -71,7 +71,7 @@ func (d *DbClient) FetchBooks(ctx context.Context, offset int64) ([]db.Book, err
 	}
 	return books, nil
 }
-func (d *DbClient) FetchBook(ctx context.Context, id int64) (*db.Book, error) {
+func (d *DbClient) FetchBook(ctx context.Context, id int64) (*db.FetchBookByIdRow, error) {
 	book, err := d.conn.FetchBookById(ctx, id)
 	if err != nil {
 		return nil, fmt.Errorf("%w: %w", ErrUnabletoFetchBooks, err)
