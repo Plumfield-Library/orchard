@@ -5,10 +5,14 @@ import (
 	"library-catalog/internals/api"
 	"library-catalog/internals/auth"
 	"log"
+	"log/slog"
 	"net/http"
+	"os"
+	"time"
 
 	"github.com/go-chi/chi/v5"
 	"github.com/go-chi/chi/v5/middleware"
+	"github.com/lmittmann/tint"
 	"github.com/raystack/salt/server/spa"
 )
 
@@ -17,6 +21,15 @@ var content embed.FS
 
 func main() {
 	r := chi.NewRouter()
+	w := os.Stderr
+
+	// Set global logger with custom options
+	slog.SetDefault(slog.New(
+		tint.NewTextHandler(w, &tint.Options{
+			Level:      slog.LevelDebug,
+			TimeFormat: time.DateTime,
+		}),
+	))
 
 	// ==== Middleware ====
 	r.Use(middleware.StripSlashes)
@@ -31,6 +44,6 @@ func main() {
 	r.Mount("/auth", auth.Router())
 	r.Mount("/api", api.Router())
 
-	log.Println("Starting server on :8080")
+	slog.Info("Starting server", "port", "8080")
 	http.ListenAndServe(":8080", r)
 }
