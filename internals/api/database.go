@@ -5,9 +5,9 @@ import (
 	"database/sql"
 	"encoding/json"
 	"errors"
-	"library-catalog/internals/constants"
+
 	"library-catalog/internals/db"
-	"library-catalog/internals/dbclient"
+
 	"log/slog"
 	"net/http"
 	"strconv"
@@ -28,16 +28,12 @@ type BookResponse struct {
 func fetchCollections(w http.ResponseWriter, r *http.Request) {
 	slog.Info("New request", "method", r.Method, "url", r.URL.Path)
 	ctx := context.Background()
-	db, err := dbclient.New(constants.DatabaseURL)
+	client := db.Init()
+
+	defer client.Close()
+	coll, err := client.FetchAllCollections(ctx)
 	if err != nil {
-		slog.Error("Unable to initialize database", "err", err)
-		http.Error(w, "Database error", http.StatusInternalServerError)
-		return
-	}
-	defer db.Close()
-	coll, err := db.FetchAllCollections(ctx)
-	if err != nil {
-		if errors.Is(err, dbclient.ErrNoCollectionsFound) {
+		if errors.Is(err, db.ErrNoCollectionsFound) {
 			slog.Error("Unable to list collections", "err", err)
 			http.Error(w, "Unable to list collections", http.StatusNotFound)
 			return
