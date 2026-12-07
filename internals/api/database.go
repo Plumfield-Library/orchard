@@ -6,6 +6,7 @@ import (
 	"encoding/json"
 	"errors"
 	"library-catalog/internals/constants"
+	"library-catalog/internals/db"
 	"library-catalog/internals/dbclient"
 	"log/slog"
 	"net/http"
@@ -68,12 +69,8 @@ func fetchCollections(w http.ResponseWriter, r *http.Request) {
 
 func fetchBooksByCollection(w http.ResponseWriter, r *http.Request) {
 	slog.Info("New request", "method", r.Method, "url", r.URL.Path)
-	client, err := dbclient.New(constants.DatabaseURL)
-	if err != nil {
-		slog.Error("Unable to initialize database", "err", err)
-		http.Error(w, "server error", http.StatusInternalServerError)
-		return
-	}
+	client := db.Init()
+	defer client.Close()
 	ctx := context.Background()
 	o := r.URL.Query().Get("offset")
 	var offset int
@@ -97,7 +94,7 @@ func fetchBooksByCollection(w http.ResponseWriter, r *http.Request) {
 			http.Error(w, "invalid value for `collection`", http.StatusBadRequest)
 			return
 		}
-		books, err := client.FetchBooksByCollection(ctx, int64(v), int64(offset))
+		books, err := client.FetchBooks(ctx, int64(v), int64(offset))
 		if err != nil {
 			slog.Error("Error fetching books", "err", err)
 			http.Error(w, "server error", http.StatusInternalServerError)
@@ -110,7 +107,7 @@ func fetchBooksByCollection(w http.ResponseWriter, r *http.Request) {
 		}
 
 	} else {
-		books, err := client.FetchBooks(ctx, int64(offset))
+		books, err := client.FetchBooks(ctx, int64(offset), 0)
 		if err != nil {
 			slog.Error("Error fetching books", "err", err)
 			http.Error(w, "server error", http.StatusInternalServerError)
@@ -133,14 +130,11 @@ func fetchBook(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "invalid id", http.StatusBadRequest)
 		return
 	}
-	conn, err := dbclient.New(constants.DatabaseURL)
-	if err != nil {
-		slog.Error("Unable to initialize database", "err", err)
-		http.Error(w, "server error", http.StatusInternalServerError)
-	}
+	conn := db.Init()
 	defer conn.Close()
 	ctx := context.Background()
-	book, err := conn.FetchBook(ctx, id)
+	book, err := conn.FetchBookById(ctx, id)
+
 	if errors.Is(err, sql.ErrNoRows) {
 		slog.Error("Book does not exist", "err", err, "url", r.URL.Path)
 		http.Error(w, "no book found for id", http.StatusNotFound)

@@ -4,104 +4,105 @@
 
 package db
 
-type Book struct {
-	ID          int64   `json:"id"`
-	Title       string  `json:"title"`
-	Authors     *string `json:"authors"`
-	Description *string `json:"description"`
-	BookReview  *string `json:"book_review"`
-	CreatedAt   string  `json:"created_at"`
-	Collection  int64   `json:"collection"`
-}
-
-type BookSeries struct {
-	Book         int64  `json:"book"`
-	Series       int64  `json:"series"`
-	SeriesNumber *int64 `json:"series_number"`
-}
-
-type Branch struct {
-	ID int64 `json:"id"`
-}
-
-type BranchCollection struct {
-	Branch     int64 `json:"branch"`
-	Collection int64 `json:"collection"`
-}
-
-type BranchPatron struct {
-	Branch int64 `json:"branch"`
-	Patron int64 `json:"patron"`
-}
-
-type Checkout struct {
-	PlacedAt   string  `json:"placed_at"`
-	ExpiresAt  string  `json:"expires_at"`
-	ReturnedAt *string `json:"returned_at"`
-	ID         int64   `json:"id"`
-	CopyID     int64   `json:"copy_id"`
-	PatronID   int64   `json:"patron_id"`
-}
-
-type Class struct {
-	ID       int64  `json:"id"`
-	Title    string `json:"title"`
-	Capacity int64  `json:"capacity"`
-	Active   bool   `json:"active"`
-}
-
-type ClassRegistration struct {
-	ID          int64  `json:"id"`
-	StudentName string `json:"student_name"`
-	Class       int64  `json:"class"`
-	Patron      int64  `json:"patron"`
-}
-
-type Collection struct {
-	ID      int64  `json:"id"`
-	Name    string `json:"name"`
-	Lending bool   `json:"lending"`
-}
-
-type Copy struct {
-	ID              int64   `json:"id"`
-	Barcode         *string `json:"barcode"`
-	Format          string  `json:"format"`
-	Book            int64   `json:"book"`
-	CallNumber      *string `json:"call_number"`
-	LastInventoried string  `json:"last_inventoried"`
-	Status          string  `json:"status"`
-	Collection      int64   `json:"collection"`
-}
-
-type Hold struct {
-	PlacedAt  string `json:"placed_at"`
-	ExpiresAt string `json:"expires_at"`
-	PatronID  int64  `json:"patron_id"`
-	BookID    int64  `json:"book_id"`
-	ID        int64  `json:"id"`
-}
-
-type Patron struct {
-	ID            int64  `json:"id"`
-	FirstName     string `json:"first_name"`
-	LastName      string `json:"last_name"`
-	CanCheckout   bool   `json:"can_checkout"`
-	CanPlaceHolds bool   `json:"can_place_holds"`
-	Email         string `json:"email"`
-}
-
-type Series struct {
-	ID    int64  `json:"id"`
-	Title string `json:"title"`
-}
-
-type Tag struct {
-	ID   int64  `json:"id"`
-	Name string `json:"name"`
-}
-
-type TagsBook struct {
-	Tag  int64 `json:"tag"`
-	Book int64 `json:"book"`
-}
+//
+// type Book struct {
+// 	ID          int64   `json:"id"`
+// 	Title       string  `json:"title"`
+// 	Authors     *string `json:"authors"`
+// 	Description *string `json:"description"`
+// 	BookReview  *string `json:"book_review"`
+// 	CreatedAt   string  `json:"created_at"`
+// 	Collection  int64   `json:"collection"`
+// }
+//
+// type BookSeries struct {
+// 	Book         int64  `json:"book"`
+// 	Series       int64  `json:"series"`
+// 	SeriesNumber *int64 `json:"series_number"`
+// }
+//
+// type Branch struct {
+// 	ID int64 `json:"id"`
+// }
+//
+// type BranchCollection struct {
+// 	Branch     int64 `json:"branch"`
+// 	Collection int64 `json:"collection"`
+// }
+//
+// type BranchPatron struct {
+// 	Branch int64 `json:"branch"`
+// 	Patron int64 `json:"patron"`
+// }
+//
+// type Checkout struct {
+// 	PlacedAt   string  `json:"placed_at"`
+// 	ExpiresAt  string  `json:"expires_at"`
+// 	ReturnedAt *string `json:"returned_at"`
+// 	ID         int64   `json:"id"`
+// 	CopyID     int64   `json:"copy_id"`
+// 	PatronID   int64   `json:"patron_id"`
+// }
+//
+// type Class struct {
+// 	ID       int64  `json:"id"`
+// 	Title    string `json:"title"`
+// 	Capacity int64  `json:"capacity"`
+// 	Active   bool   `json:"active"`
+// }
+//
+// type ClassRegistration struct {
+// 	ID          int64  `json:"id"`
+// 	StudentName string `json:"student_name"`
+// 	Class       int64  `json:"class"`
+// 	Patron      int64  `json:"patron"`
+// }
+//
+// type Collection struct {
+// 	ID      int64  `json:"id"`
+// 	Name    string `json:"name"`
+// 	Lending bool   `json:"lending"`
+// }
+//
+// type Copy struct {
+// 	ID              int64   `json:"id"`
+// 	Barcode         *string `json:"barcode"`
+// 	Format          string  `json:"format"`
+// 	Book            int64   `json:"book"`
+// 	CallNumber      *string `json:"call_number"`
+// 	LastInventoried string  `json:"last_inventoried"`
+// 	Status          string  `json:"status"`
+// 	Collection      int64   `json:"collection"`
+// }
+//
+// type Hold struct {
+// 	PlacedAt  string `json:"placed_at"`
+// 	ExpiresAt string `json:"expires_at"`
+// 	PatronID  int64  `json:"patron_id"`
+// 	BookID    int64  `json:"book_id"`
+// 	ID        int64  `json:"id"`
+// }
+//
+// type Patron struct {
+// 	ID            int64  `json:"id"`
+// 	FirstName     string `json:"first_name"`
+// 	LastName      string `json:"last_name"`
+// 	CanCheckout   bool   `json:"can_checkout"`
+// 	CanPlaceHolds bool   `json:"can_place_holds"`
+// 	Email         string `json:"email"`
+// }
+//
+// type Series struct {
+// 	ID    int64  `json:"id"`
+// 	Title string `json:"title"`
+// }
+//
+// type Tag struct {
+// 	ID   int64  `json:"id"`
+// 	Name string `json:"name"`
+// }
+//
+// type TagsBook struct {
+// 	Tag  int64 `json:"tag"`
+// 	Book int64 `json:"book"`
+// }

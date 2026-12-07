@@ -5,5 +5,7 @@ import (
 )
 
 type Secrets struct {
-	JWTtoken secret.String `source:"dotenv://.env#JWT_TOKEN"`
+	JWTtoken   secret.String `source:"dotenv://.env#JWT_TOKEN"`
+	TursoToken secret.String `source:"dotenv://.env#TURSO_TOKEN"`
+	TursoURL   secret.String `source:"dotenv://.env#TURSO_URL"`
 }
