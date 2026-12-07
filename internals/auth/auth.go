@@ -7,7 +7,6 @@ import (
 	"fmt"
 	"library-catalog/internals/constants"
 	"library-catalog/internals/db"
-	"library-catalog/internals/dbclient"
 	"time"
 
 	"github.com/golang-jwt/jwt/v5"
@@ -26,7 +25,6 @@ type CustomClaims struct {
 const issuer string = "plumfield-library-catalog-server"
 const audience string = "plumfield-library-catalog"
 const magiclink = "plumfield-magic-link"
-const secretEnvKey = "JWT_TOKEN"
 
 const MagicLinkExpTime = 15 * time.Minute
 const SessionExpTime = 30 * 24 * 60 * time.Minute
@@ -113,7 +111,7 @@ func ValidateTokenString(tokenString string, secret []byte) (*CustomClaims, erro
 }
 
 // IssueToken validates a magic link token (magicLinkToken), fetches the patron from the database, and then returns a session token
-func IssueToken(magicLinkToken string, db dbclient.DbClient) (string, *db.Patron, error) {
+func IssueToken(magicLinkToken string, conn db.DB) (string, *db.Patron, error) {
 
 	var cfg constants.Secrets
 	claims, err := VerifyMagicLinkToken(magicLinkToken)
@@ -123,10 +121,10 @@ func IssueToken(magicLinkToken string, db dbclient.DbClient) (string, *db.Patron
 	}
 
 	ctx := context.Background()
-	patron, err := db.FetchPatronByEmail(ctx, claims.Email)
+	patron, err := conn.FetchPatronByEmail(ctx, claims.Email)
 
 	if errors.Is(err, sql.ErrNoRows) {
-		return "", nil, dbclient.ErrPatronDoesNotExist
+		return "", nil, db.ErrPatronDoesNotExist
 	}
 
 	if err != nil {
@@ -154,14 +152,14 @@ func IssueMagicLinkToken(email string) (string, error) {
 
 // TODO: add UpdateCookie function to update sessions when a patron's auth level changes.
 
-func ValidateToken(token string, db dbclient.DbClient) (*CustomClaims, error) {
+func ValidateToken(token string, db db.DB) (*CustomClaims, error) {
 	var cfg constants.Secrets
 	claims, err := ValidateTokenString(token, cfg.JWTtoken.RevealBytes())
 	if err != nil {
 		return nil, fmt.Errorf("%w: %w", ErrUnableToVerifyToken, err)
 	}
 	ctx := context.Background()
-	err, Checkout, PlaceHolds := db.CheckPatronAbilities(ctx, int(claims.Patron.ID))
+	err, Checkout, PlaceHolds := db.CheckPatronAbilities(ctx, claims.Patron.ID)
 	if err != nil {
 		return nil, fmt.Errorf("%w: %w", ErrUnableToVerifyToken, err)
 	}

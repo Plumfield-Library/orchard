@@ -29,7 +29,6 @@ func fetchCollections(w http.ResponseWriter, r *http.Request) {
 	slog.Info("New request", "method", r.Method, "url", r.URL.Path)
 	ctx := context.Background()
 	client := db.Init()
-
 	defer client.Close()
 	coll, err := client.FetchAllCollections(ctx)
 	if err != nil {

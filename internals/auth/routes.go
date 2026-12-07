@@ -6,7 +6,6 @@ import (
 	"fmt"
 	"library-catalog/internals/constants"
 	"library-catalog/internals/db"
-	"library-catalog/internals/dbclient"
 	"net/http"
 	"time"
 
@@ -30,17 +29,12 @@ func me(w http.ResponseWriter, r *http.Request) {
 	// 	}
 	var tokenStr string
 	if err := parseCookie(r, &tokenStr); err == nil {
-		client, err := dbclient.New(constants.DatabaseURL)
-		if err != nil {
-			console.Error(err.Error())
-			http.Error(w, "An unexpected error occurred", http.StatusInternalServerError)
-			return
-		}
+		client := db.Init()
 
-		claims, err := ValidateToken(tokenStr, *client)
+		claims, err := ValidateToken(tokenStr, client)
 		if err != nil {
 			console.Error(err.Error())
-			if errors.Is(err, ErrPatronLackingPermissions) || errors.Is(err, dbclient.ErrPatronDoesNotExist) {
+			if errors.Is(err, ErrPatronLackingPermissions) || errors.Is(err, db.ErrPatronDoesNotExist) {
 				cookie := &http.Cookie{
 					Name:     constants.SessionCookieDomain,
 					Value:    "",
@@ -51,7 +45,7 @@ func me(w http.ResponseWriter, r *http.Request) {
 					HttpOnly: true,
 				}
 				http.SetCookie(w, cookie)
-				if errors.Is(err, dbclient.ErrPatronDoesNotExist) {
+				if errors.Is(err, db.ErrPatronDoesNotExist) {
 					http.Error(w, "Patron does not exist", http.StatusUnauthorized)
 				} else {
 					http.Error(w, "Patron is lacking the currently requested permissions", http.StatusUnauthorized)
@@ -119,20 +113,15 @@ func verify(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "Missing token parameter", http.StatusBadRequest)
 		return
 	}
-	client, err := dbclient.New(constants.DatabaseURL)
-	if err != nil {
-		console.Error(err.Error())
-		http.Error(w, "Internal server error", http.StatusInternalServerError)
-		return
-	}
+	client := db.Init()
 	defer client.Close()
-	cookie, patron, err := IssueToken(token, *client)
+	cookie, patron, err := IssueToken(token, client)
 	if err != nil {
 		if errors.Is(err, ErrInvalidToken) {
 			http.Error(w, "Invalid token", http.StatusBadRequest)
 			return
 		}
-		if errors.Is(err, dbclient.ErrPatronDoesNotExist) {
+		if errors.Is(err, db.ErrPatronDoesNotExist) {
 			http.Error(w, "Unauthorized", http.StatusUnauthorized)
 			return
 		}
@@ -183,7 +172,7 @@ func logOut(w http.ResponseWriter, _ *http.Request) {
 	http.SetCookie(w, cookie)
 }
 
-func authMiddleware(token string, client dbclient.DbClient) *db.Patron {
+func authMiddleware(token string, client db.DB) *db.Patron {
 	claims, err := ValidateToken(token, client)
 	if err != nil {
 		// log the error; return nil
