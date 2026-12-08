@@ -1,7 +1,6 @@
 import { useNavigate } from "@tanstack/react-router";
 import { useFilterState } from "@/lib/filterContext";
-
-import type { CollectionList } from "../../../types/types";
+import { QueryFetchAllCollections } from "@/lib/queries";
 import {
 	SidebarGroup,
 	SidebarGroupLabel,
@@ -10,8 +9,9 @@ import {
 	SidebarMenuItem,
 } from "../ui/sidebar";
 
-export function Collections({ collections }: { collections: CollectionList }) {
+export function Collections() {
 	const navigate = useNavigate();
+	const { data: collections } = QueryFetchAllCollections();
 	const { setCollection, collection } = useFilterState();
 	return (
 		<SidebarGroup>
@@ -29,7 +29,7 @@ export function Collections({ collections }: { collections: CollectionList }) {
 						All
 					</SidebarMenuButton>
 				</SidebarMenuItem>
-				{collections.map((c) => (
+				{collections?.map((c) => (
 					<SidebarMenuItem key={c.id}>
 						<SidebarMenuButton
 							isActive={collection === c.id}

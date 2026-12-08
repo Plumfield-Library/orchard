@@ -1,3 +1,4 @@
+import { Link } from "@tanstack/react-router";
 import { BookOpen } from "lucide-react";
 import type { Book } from "@/dbtypes";
 import { QueryFetchAllCollections } from "@/lib/queries";
@@ -18,7 +19,7 @@ export const BookListCard = ({ book }: { book: Book }) => {
 		<Item
 			variant="outline"
 			render={
-				<a href={`/books/${book.id}`}>
+				<Link to={"/books/$bookId"} params={{ bookId: String(book.id) }}>
 					<ItemMedia variant="image">
 						<BookOpen />
 					</ItemMedia>
@@ -33,7 +34,7 @@ export const BookListCard = ({ book }: { book: Book }) => {
 							""
 						)}
 					</ItemActions>
-				</a>
+				</Link>
 			}
 		></Item>
 	);

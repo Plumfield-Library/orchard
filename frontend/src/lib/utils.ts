@@ -1,4 +1,4 @@
-import { TagsArray } from "../../types/types";
+import { TagsArray } from "@/types/types";
 
 export { cn } from "cn";
 

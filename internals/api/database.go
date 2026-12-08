@@ -6,8 +6,10 @@ import (
 	"encoding/json"
 	"errors"
 
+	"library-catalog/internals/constants"
 	"library-catalog/internals/db"
 
+	"bytes"
 	"log/slog"
 	"net/http"
 	"strconv"
@@ -25,10 +27,10 @@ type BookResponse struct {
 	Authors string `json:"authors"`
 }
 
-func fetchCollections(w http.ResponseWriter, r *http.Request) {
+func fetchCollections(w http.ResponseWriter, r *http.Request, cfg constants.Secrets) {
 	slog.Info("New request", "method", r.Method, "url", r.URL.Path)
 	ctx := context.Background()
-	client := db.Init()
+	client := db.Init(cfg)
 	defer client.Close()
 	coll, err := client.FetchAllCollections(ctx)
 	if err != nil {
@@ -55,31 +57,42 @@ func fetchCollections(w http.ResponseWriter, r *http.Request) {
 
 	}
 
-	if err := json.NewEncoder(w).Encode(collections); err != nil {
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(collections); err != nil {
 		slog.Error("Error encoding json", "err", err)
 		http.Error(w, "server error", http.StatusInternalServerError)
 		return
 	}
+
+	w.Header().Set("Content-Type", "application/json")
+	w.Header().Set("Cache-Control", "public, max-age=60")
+	w.Write(buf.Bytes())
 }
 
-func fetchBooksByCollection(w http.ResponseWriter, r *http.Request) {
+func fetchBooksByCollection(w http.ResponseWriter, r *http.Request, cfg constants.Secrets) {
 	slog.Info("New request", "method", r.Method, "url", r.URL.Path)
-	client := db.Init()
+	client := db.Init(cfg)
 	defer client.Close()
 	ctx := context.Background()
-	o := r.URL.Query().Get("offset")
-	var offset int
+	offsetQuery := r.URL.Query().Get("offset")
+	tagsQuery := r.URL.Query().Get("tags")
 
-	if o == "" {
+	var offset int
+	var tags bool = false
+	if tagsQuery == "true" {
+		tags = true
+	}
+
+	if offsetQuery == "" {
 		offset = 0
 	} else {
-		v, err := strconv.Atoi(o)
+		offsetValue, err := strconv.Atoi(offsetQuery)
 		if err != nil {
 			slog.Error("invalid value for `offset`", "err", err, "url", r.URL.Path)
 			http.Error(w, "invalid value for `offset`", http.StatusBadRequest)
 			return
 		}
-		offset = v
+		offset = offsetValue
 	}
 
 	if q := r.URL.Query().Get("collection"); q != "" {
@@ -89,55 +102,71 @@ func fetchBooksByCollection(w http.ResponseWriter, r *http.Request) {
 			http.Error(w, "invalid value for `collection`", http.StatusBadRequest)
 			return
 		}
-		books, err := client.FetchBooks(ctx, int64(v), int64(offset))
+		books, err := client.FetchBooks(ctx, db.FetchBooksOption{Collection: int64(v), Offset: int64(offset), Tags: tags})
 		if err != nil {
 			slog.Error("Error fetching books", "err", err)
 			http.Error(w, "server error", http.StatusInternalServerError)
 			return
 		}
-
-		if err := json.NewEncoder(w).Encode(books); err != nil {
+		var buf bytes.Buffer
+		if err := json.NewEncoder(&buf).Encode(books); err != nil {
 			slog.Error("Error encoding json", "err", err)
 			http.Error(w, "server error", http.StatusInternalServerError)
 		}
+		w.Header().Set("Content-Type", "application/json")
+		w.Header().Set("Cache-Control", "public, max-age=60")
+		w.Write(buf.Bytes())
 
 	} else {
-		books, err := client.FetchBooks(ctx, int64(offset), 0)
+		books, err := client.FetchBooks(ctx, db.FetchBooksOption{Offset: int64(offset), Tags: tags})
 		if err != nil {
 			slog.Error("Error fetching books", "err", err)
 			http.Error(w, "server error", http.StatusInternalServerError)
 			return
 		}
 
-		if err := json.NewEncoder(w).Encode(books); err != nil {
+		var buf bytes.Buffer
+		if err := json.NewEncoder(&buf).Encode(books); err != nil {
 			slog.Error("Error encoding json", "err", err)
 			http.Error(w, "server error", http.StatusInternalServerError)
 		}
+		w.Header().Set("Content-Type", "application/json")
+		w.Header().Set("Cache-Control", "public, max-age=60")
+		w.Write(buf.Bytes())
 	}
 
 }
 
-func fetchBook(w http.ResponseWriter, r *http.Request) {
+func fetchBook(w http.ResponseWriter, r *http.Request, cfg constants.Secrets) {
 	slog.Info("New request", "method", r.Method, "url", r.URL.Path)
 	id, err := strconv.ParseInt(chi.URLParam(r, "id"), 10, 64)
+	tagsQuery := r.URL.Query().Get("tags")
+	var tags bool = false
+	if tagsQuery == "true" {
+		tags = true
+	}
 	if err != nil {
 		slog.Error("Invalid book id", "err", err, "url", r.URL.Path)
 		http.Error(w, "invalid id", http.StatusBadRequest)
 		return
 	}
-	conn := db.Init()
+	conn := db.Init(cfg)
 	defer conn.Close()
 	ctx := context.Background()
-	book, err := conn.FetchBookById(ctx, id)
+	book, err := conn.FetchBookById(ctx, db.FetchBookOptions{ID: id, Tags: tags})
 
 	if errors.Is(err, sql.ErrNoRows) {
 		slog.Error("Book does not exist", "err", err, "url", r.URL.Path)
 		http.Error(w, "no book found for id", http.StatusNotFound)
 		return
 	}
-	if err := json.NewEncoder(w).Encode(*book); err != nil {
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(*book); err != nil {
 		slog.Error("Error encoding json", "err", err)
 		http.Error(w, "server error", http.StatusInternalServerError)
 	}
+	w.Header().Set("Content-Type", "application/json")
+	w.Header().Set("Cache-Control", "public, max-age=60")
+	w.Write(buf.Bytes())
 
 }

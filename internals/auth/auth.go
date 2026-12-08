@@ -49,7 +49,7 @@ func GenerateMagicLinkToken(email string, secret []byte) (string, error) {
 
 	return jwt.NewWithClaims(jwt.SigningMethodHS256, claims).SignedString(secret)
 }
-func VerifyMagicLinkToken(tokenString string) (*EmailRequest, error) {
+func VerifyMagicLinkToken(tokenString string, secret []byte) (*EmailRequest, error) {
 	parser := jwt.NewParser(
 		jwt.WithValidMethods([]string{"HS256"}),
 		jwt.WithAllAudiences(magiclink),
@@ -58,8 +58,7 @@ func VerifyMagicLinkToken(tokenString string) (*EmailRequest, error) {
 		jwt.WithIssuer(issuer),
 	)
 	token, err := parser.ParseWithClaims(tokenString, &EmailRequest{}, func(t *jwt.Token) (interface{}, error) {
-		var cfg constants.Secrets
-		return cfg.JWTtoken.RevealBytes(), nil
+		return secret, nil
 	})
 	if err != nil {
 		return nil, err
@@ -111,10 +110,8 @@ func ValidateTokenString(tokenString string, secret []byte) (*CustomClaims, erro
 }
 
 // IssueToken validates a magic link token (magicLinkToken), fetches the patron from the database, and then returns a session token
-func IssueToken(magicLinkToken string, conn db.DB) (string, *db.Patron, error) {
-
-	var cfg constants.Secrets
-	claims, err := VerifyMagicLinkToken(magicLinkToken)
+func IssueToken(magicLinkToken string, conn db.DB, cfg constants.Secrets) (string, *db.Patron, error) {
+	claims, err := VerifyMagicLinkToken(magicLinkToken, cfg.JWTtoken.RevealBytes())
 
 	if err != nil {
 		return "", nil, err
@@ -139,9 +136,7 @@ func IssueToken(magicLinkToken string, conn db.DB) (string, *db.Patron, error) {
 	return token, patron, nil
 }
 
-func IssueMagicLinkToken(email string) (string, error) {
-
-	var cfg constants.Secrets
+func IssueMagicLinkToken(email string, cfg constants.Secrets) (string, error) {
 	token, err := GenerateMagicLinkToken(email, cfg.JWTtoken.RevealBytes())
 	if err != nil {
 		return "", err
@@ -152,8 +147,7 @@ func IssueMagicLinkToken(email string) (string, error) {
 
 // TODO: add UpdateCookie function to update sessions when a patron's auth level changes.
 
-func ValidateToken(token string, db db.DB) (*CustomClaims, error) {
-	var cfg constants.Secrets
+func ValidateToken(token string, db db.DB, cfg constants.Secrets) (*CustomClaims, error) {
 	claims, err := ValidateTokenString(token, cfg.JWTtoken.RevealBytes())
 	if err != nil {
 		return nil, fmt.Errorf("%w: %w", ErrUnableToVerifyToken, err)

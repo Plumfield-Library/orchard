@@ -1,11 +1,22 @@
 package api
 
-import "github.com/go-chi/chi/v5"
+import (
+	"library-catalog/internals/constants"
+	"net/http"
 
-func Router() *chi.Mux {
+	"github.com/go-chi/chi/v5"
+)
+
+func Router(cfg constants.Secrets) *chi.Mux {
 	apiRouter := chi.NewRouter()
-	apiRouter.Get("/collections/list", fetchCollections)
-	apiRouter.Get("/books/list", fetchBooksByCollection)
-	apiRouter.Get("/books/{id}", fetchBook)
+	apiRouter.Get("/collections/list", func(w http.ResponseWriter, r *http.Request) {
+		fetchCollections(w, r, cfg)
+	})
+	apiRouter.Get("/books/list", func(w http.ResponseWriter, r *http.Request) {
+		fetchBooksByCollection(w, r, cfg)
+	})
+	apiRouter.Get("/books/{id}", func(w http.ResponseWriter, r *http.Request) {
+		fetchBook(w, r, cfg)
+	})
 	return apiRouter
 }

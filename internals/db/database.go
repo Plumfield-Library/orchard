@@ -12,12 +12,10 @@ import (
 )
 
 type DB struct {
-	conn *bun.DB
+	conn *bun.DB `tstype:"-"`
 }
 
-func Init() DB {
-	var cfg constants.Secrets
-
+func Init(cfg constants.Secrets) DB {
 	// 1. Create a database/sql connector for remote HTTP queries
 	connector := turso.NewConnector(cfg.TursoURL.Reveal(), cfg.TursoToken.Reveal())
 	sqldb := sql.OpenDB(connector)
@@ -33,6 +31,9 @@ func Init() DB {
 
 	// 4. Register models
 	RegisterModels(db)
+	if err := CreateTables(context.Background(), db); err != nil {
+		log.Fatal(err)
+	}
 	return DB{conn: db}
 }
 func (d *DB) Close() error {

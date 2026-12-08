@@ -1,6 +1,7 @@
 package main
 
 import (
+	"context"
 	"embed"
 	"library-catalog/internals/api"
 	"library-catalog/internals/auth"
@@ -10,16 +11,23 @@ import (
 	"os"
 	"time"
 
+	"library-catalog/internals/constants"
+
 	"github.com/go-chi/chi/v5"
 	"github.com/go-chi/chi/v5/middleware"
 	"github.com/lmittmann/tint"
 	"github.com/raystack/salt/server/spa"
+	"github.com/xavidop/mamori"
 )
 
 //go:embed all:frontend/dist
 var content embed.FS
 
 func main() {
+	cfg, err := mamori.Load[constants.Secrets](context.Background())
+	if err != nil {
+		log.Fatalf("failed to load configuration: %v", err)
+	}
 	r := chi.NewRouter()
 	w := os.Stderr
 
@@ -41,8 +49,8 @@ func main() {
 	}
 
 	r.Handle("/", handler)
-	r.Mount("/auth", auth.Router())
-	r.Mount("/api", api.Router())
+	r.Mount("/auth", auth.Router(cfg))
+	r.Mount("/api", api.Router(cfg))
 
 	slog.Info("Starting server", "port", "8080")
 	http.ListenAndServe(":8080", r)

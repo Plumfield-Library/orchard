@@ -1,9 +1,15 @@
 import { QueryClient, useQuery } from "@tanstack/react-query";
 import { PatronSchema } from "@/dbtypes";
-import { BookResponseModel, CollectionListModel } from "../../types/types.ts";
+import { BookResponseModel, CollectionListModel } from "@/types/types.ts";
 import { useFilterState } from "./filterContext";
 
-export const queryClient = new QueryClient();
+export const queryClient = new QueryClient({
+	defaultOptions: {
+		queries: {
+			staleTime: 1000 * 60 * 5,
+		},
+	},
+});
 async function fetchMe() {
 	const resp = await fetch("/auth/me", {
 		method: "GET",

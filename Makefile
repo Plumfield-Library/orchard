@@ -4,9 +4,6 @@ SCHEMA_OUT := internals/sql/schema.sql
 
 schema:
 	perl -pe 's/(?<!NOT)(?<!DEFAULT) NULL\b//g' $(SCHEMA_SRC) > $(SCHEMA_OUT)
-
-sql: schema
-	cd internals/ && /opt/homebrew/bin/sqlc generate
 build:
 	cd frontend && pnpm build
 	go build
@@ -17,6 +14,6 @@ story:
 serve:
 	go run main.go
 
-typegen: sql
+typegen:
 	tygo generate
-	cd frontend && pnpm exec ts-to-zod ../tmp/tygo/out.ts types/database.gen.ts --inferredTypes types/inferred.gen.ts
+	cd frontend && pnpm exec ts-to-zod ../tmp/tygo/out.ts src/types/database.gen.ts --inferredTypes src/types/inferred.gen.ts

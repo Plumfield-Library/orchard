@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"library-catalog/internals/constants"
 	"library-catalog/internals/db"
+	"log/slog"
 	"net/http"
 	"time"
 
@@ -21,7 +22,8 @@ type TokenRequest struct {
 
 // GET
 // me Validates the current session cookie and returns the patron's profile. If the patron's credentials are have changed (ie, holds abilty is revoked), the handler will force a logout to refresh.
-func me(w http.ResponseWriter, r *http.Request) {
+func me(w http.ResponseWriter, r *http.Request, cfg constants.Secrets) {
+	slog.Info("New request", "method", r.Method, "url", r.URL.Path)
 	// 	if r.Method != "GET" {
 	// 		http.Error(w, "Only GET is allowed", http.StatusMethodNotAllowed)
 	// 		return
@@ -29,9 +31,10 @@ func me(w http.ResponseWriter, r *http.Request) {
 	// 	}
 	var tokenStr string
 	if err := parseCookie(r, &tokenStr); err == nil {
-		client := db.Init()
+		client := db.Init(cfg)
+		defer client.Close()
 
-		claims, err := ValidateToken(tokenStr, client)
+		claims, err := ValidateToken(tokenStr, client, cfg)
 		if err != nil {
 			console.Error(err.Error())
 			if errors.Is(err, ErrPatronLackingPermissions) || errors.Is(err, db.ErrPatronDoesNotExist) {
@@ -73,7 +76,8 @@ func me(w http.ResponseWriter, r *http.Request) {
 }
 
 // POST
-func requestToken(w http.ResponseWriter, r *http.Request) {
+func requestToken(w http.ResponseWriter, r *http.Request, cfg constants.Secrets) {
+	slog.Info("New request", "method", r.Method, "url", r.URL.Path)
 
 	// if r.Method != "POST" {
 	// 	http.Error(w, "Only POST is allowed", http.StatusMethodNotAllowed)
@@ -85,7 +89,7 @@ func requestToken(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "Invalid JSON payload: "+err.Error(), http.StatusBadRequest)
 		return
 	}
-	token, err := IssueMagicLinkToken(user.Email)
+	token, err := IssueMagicLinkToken(user.Email, cfg)
 	if err != nil {
 		http.Error(w, "An unexpected error occurred", http.StatusInternalServerError)
 		return
@@ -102,20 +106,21 @@ func requestToken(w http.ResponseWriter, r *http.Request) {
 // verify is a http handler. It takes the token from the request params and runs it through the verification flow. If the token checks out, it writes a session cookie to the request, and then returns 200 with a body matching that of /auth/me
 //
 // GET
-func verify(w http.ResponseWriter, r *http.Request) {
+func verify(w http.ResponseWriter, r *http.Request, cfg constants.Secrets) {
 	// if r.Method != "GET" {
 	// 	http.Error(w, "Only GET is allowed", http.StatusMethodNotAllowed)
 	// 	return
 	// }
+	slog.Info("New request", "method", r.Method, "url", r.URL.Path)
 	params := r.URL.Query()
 	token := params.Get("token")
 	if token == "" {
 		http.Error(w, "Missing token parameter", http.StatusBadRequest)
 		return
 	}
-	client := db.Init()
+	client := db.Init(cfg)
 	defer client.Close()
-	cookie, patron, err := IssueToken(token, client)
+	cookie, patron, err := IssueToken(token, client, cfg)
 	if err != nil {
 		if errors.Is(err, ErrInvalidToken) {
 			http.Error(w, "Invalid token", http.StatusBadRequest)
@@ -159,7 +164,8 @@ func verify(w http.ResponseWriter, r *http.Request) {
 
 }
 
-func logOut(w http.ResponseWriter, _ *http.Request) {
+func logOut(w http.ResponseWriter, r *http.Request) {
+	slog.Info("New request", "method", r.Method, "url", r.URL.Path)
 	cookie := &http.Cookie{
 		Name:     constants.SessionCookieDomain,
 		Value:    "",
@@ -172,8 +178,8 @@ func logOut(w http.ResponseWriter, _ *http.Request) {
 	http.SetCookie(w, cookie)
 }
 
-func authMiddleware(token string, client db.DB) *db.Patron {
-	claims, err := ValidateToken(token, client)
+func authMiddleware(token string, client db.DB, cfg constants.Secrets) *db.Patron {
+	claims, err := ValidateToken(token, client, cfg)
 	if err != nil {
 		// log the error; return nil
 		console.Error(err.Error())
@@ -192,12 +198,18 @@ func parseCookie(r *http.Request, target *string) error {
 	return err
 }
 
-func Router() *chi.Mux {
+func Router(cfg constants.Secrets) *chi.Mux {
 	authRouter := chi.NewRouter()
-	authRouter.Get("/me", me)
+	authRouter.Get("/me", func(w http.ResponseWriter, r *http.Request) {
+		me(w, r, cfg)
+	})
 	authRouter.Post("/logout", logOut)
 
-	authRouter.Get("/magic-link/verify", verify)
-	authRouter.Post("/magic-link/request", requestToken)
+	authRouter.Get("/magic-link/verify", func(w http.ResponseWriter, r *http.Request) {
+		verify(w, r, cfg)
+	})
+	authRouter.Post("/magic-link/request", func(w http.ResponseWriter, r *http.Request) {
+		requestToken(w, r, cfg)
+	})
 	return authRouter
 }

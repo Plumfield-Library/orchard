@@ -5,14 +5,13 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Spinner } from "@/components/ui/spinner";
 import { QueryFetchAllCollections, QueryFetchMe } from "@/lib/queries";
-import { parseAuthors, parseTags } from "@/lib/utils";
-import { fetchBookByIdRowSchema } from "../../../types/database.gen";
-import type { Tag } from "../../../types/inferred.gen";
+import { parseAuthors } from "@/lib/utils";
+import { bookSchema } from "@/types/database.gen";
 export const Route = createFileRoute("/books/$bookId")({
 	component: BookPage,
 });
 
-export function BookPage() {
+function BookPage() {
 	const { bookId } = Route.useParams();
 	const { data: collections } = QueryFetchAllCollections();
 	const { data: user } = QueryFetchMe();
@@ -23,10 +22,10 @@ export function BookPage() {
 	} = useQuery({
 		queryKey: ["book", bookId],
 		queryFn: () =>
-			fetch(`/api/books/${bookId}`).then(async (r) => {
+			fetch(`/api/books/${bookId}?tags=true`).then(async (r) => {
 				if (!r.ok) throw new Error(r.statusText);
 				const b = await r.json();
-				return fetchBookByIdRowSchema.parse(b);
+				return bookSchema.parse(b);
 			}),
 		staleTime: 5 * 60 * 1000,
 	});
@@ -39,13 +38,7 @@ export function BookPage() {
 		return <p>{error.message}</p>;
 	}
 	const collection = collections?.filter((c) => c.id === book.collection)[0];
-	let tags: Tag[] = [];
-	try {
-		tags = parseTags(book.tags);
-	} catch (e) {
-		console.error("Unable to parse tags");
-		console.error(e);
-	}
+	const tags = book.bun_tags ?? [];
 
 	return (
 		<div className="typeset typeset-doc p-4">

@@ -33,23 +33,45 @@ func (d DB) CreateBook(ctx context.Context, book Book) (int64, error) {
 
 }
 
-func (d *DB) FetchBooks(ctx context.Context, offset int64, collection int64) ([]Book, error) {
+type FetchBooksOption struct {
+	Offset     int64
+	Collection int64
+	Tags       bool
+}
+
+func (d *DB) FetchBooks(ctx context.Context, options FetchBooksOption) ([]Book, error) {
 	var books []Book
 	var err error
-	if collection == 0 {
-		err = d.conn.NewSelect().Model(&books).OrderBy("title", schema.OrderAsc).Offset(offset).Scan(ctx)
-	} else {
-		err = d.conn.NewSelect().Model(&books).Where("collection = ?", collection).OrderBy("title", schema.OrderAsc).Offset(offset).Scan(ctx)
+	q := d.conn.NewSelect().
+		Model(&books).
+		OrderBy("title", schema.OrderAsc).
+		Limit(100).
+		Offset(options.Offset)
+	if options.Collection != 0 {
+		q = q.Where("collection = ?", options.Collection)
 	}
+	if options.Tags == true {
+		q = q.Relation("Tags")
+	}
+	err = q.Scan(ctx)
 	if err != nil {
 		return nil, fmt.Errorf("%w: %w", ErrUnabletoFetchBooks, err)
 	}
 	return books, nil
 }
 
-func (d *DB) FetchBookById(ctx context.Context, id int64) (*Book, error) {
-	var book Book = Book{ID: id}
-	err := d.conn.NewSelect().Model(&book).WherePK().Scan(ctx)
+type FetchBookOptions struct {
+	ID   int64
+	Tags bool
+}
+
+func (d *DB) FetchBookById(ctx context.Context, options FetchBookOptions) (*Book, error) {
+	var book Book = Book{ID: options.ID}
+	q := d.conn.NewSelect().Model(&book).WherePK()
+	if options.Tags {
+		q = q.Relation("Tags")
+	}
+	err := q.Scan(ctx)
 	if err != nil {
 		return nil, fmt.Errorf("%w: %w", ErrUnabletoFetchBooks, err)
 	}
