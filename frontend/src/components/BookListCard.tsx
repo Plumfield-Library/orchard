@@ -1,7 +1,7 @@
 import { Link } from "@tanstack/react-router";
 import { BookOpen } from "lucide-react";
-import type { Book } from "@/dbtypes";
 import { QueryFetchAllCollections } from "@/lib/queries";
+import type { Book } from "@/types/inferred.gen.ts";
 import { Badge } from "./ui/badge";
 import {
 	Item,

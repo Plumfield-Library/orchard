@@ -3,6 +3,10 @@ import { z } from "zod";
 
 import * as generated from "./database.gen";
 
+export type FetchBooksOption = z.infer<typeof generated.fetchBooksOptionSchema>;
+
+export type FetchBookOptions = z.infer<typeof generated.fetchBookOptionsSchema>;
+
 export type Branch = z.infer<typeof generated.branchSchema>;
 
 export type Collection = z.infer<typeof generated.collectionSchema>;

@@ -2,6 +2,17 @@
 import { z } from "zod";
 import { type Branch, type Collection, type Patron, type Book, type Copy, type Hold, type Series, type Tag, type Checkout, type ClassRegistration, type Class, type BookSeries, type BranchCollection, type BranchPatron, type PatronCollection, type TagBook } from "./../../../tmp/tygo/out";
 
+export const fetchBooksOptionSchema = z.object({
+    Offset: z.number(),
+    Collection: z.number(),
+    Tags: z.boolean()
+});
+
+export const fetchBookOptionsSchema = z.object({
+    ID: z.number(),
+    Tags: z.boolean()
+});
+
 export const branchSchema: z.ZodSchema<Branch> = z.lazy(() => z.object({
     id: z.number(),
     bun_collections: z.array(z.union([collectionSchema, z.undefined()])).optional(),

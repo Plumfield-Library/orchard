@@ -17,3 +17,5 @@ serve:
 typegen:
 	tygo generate
 	cd frontend && pnpm exec ts-to-zod ../tmp/tygo/out.ts src/types/database.gen.ts --inferredTypes src/types/inferred.gen.ts
+count:
+	cloc --exclude-dir=node_modules .
