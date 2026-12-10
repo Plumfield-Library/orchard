@@ -93,6 +93,7 @@ type Book struct {
 	BookReview   *string   `bun:"book_review" json:"book_review"`
 	CreatedAt    time.Time `bun:"created_at,notnull,nullzero,default:current_timestamp" json:"created_at"`
 	CollectionID int64     `bun:"collection,notnull" json:"collection"`
+	Value        float64   `bun:"value,nullzero,default:8.00" json:"value"`
 
 	Collection *Collection `bun:"rel:belongs-to,join:collection=id" json:"bun_collection,omitempty"`
 	Copies     []*Copy     `bun:"rel:has-many,join:id=book" json:"bun_copies,omitempty"`
