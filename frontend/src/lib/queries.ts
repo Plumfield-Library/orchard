@@ -1,5 +1,5 @@
 import { QueryClient, useQuery } from "@tanstack/react-query";
-import { PatronSchema } from "@/dbtypes";
+import { patronSchema } from "@/types/database.gen";
 import { BookResponseModel, CollectionListModel } from "@/types/types.ts";
 import { useFilterState } from "./filterContext";
 
@@ -22,7 +22,7 @@ async function fetchMe() {
 		throw new Error("Server Error", { cause: 500 });
 	}
 	const body = await resp.json();
-	return PatronSchema.parse(body);
+	return patronSchema.parse(body);
 }
 
 async function fetchCollections() {
