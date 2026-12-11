@@ -170,3 +170,36 @@ func fetchBook(w http.ResponseWriter, r *http.Request, cfg constants.Secrets) {
 	w.Write(buf.Bytes())
 
 }
+
+func searchBooks(w http.ResponseWriter, r *http.Request, cfg constants.Secrets) {
+	slog.Info("New request", "method", r.Method, "url", r.URL.Path)
+	query := r.URL.Query().Get("q")
+	offsetQuery := r.URL.Query().Get("offset")
+	offset, err := strconv.Atoi(offsetQuery)
+	if err != nil {
+		slog.Error("invalid value for `offset`", "err", err, "url", r.URL.Path)
+		http.Error(w, "invalid value for `offset`", http.StatusBadRequest)
+		return
+	}
+	if query == "" {
+		slog.Error("invalid value for `q")
+		http.Error(w, "missing query", http.StatusBadRequest)
+		return
+	}
+	conn := db.Init(cfg)
+	defer conn.Close()
+	books, err := conn.SearchBooks(context.Background(), db.SearchBooksOptions{Query: query, Offset: int64(offset)})
+	if err != nil {
+		slog.Error("Error fetching books", "err", err)
+		http.Error(w, "server error", http.StatusInternalServerError)
+		return
+	}
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(books); err != nil {
+		slog.Error("Error encoding json", "err", err)
+		http.Error(w, "server error", http.StatusInternalServerError)
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.Header().Set("Cache-Control", "public, max-age=60")
+	w.Write(buf.Bytes())
+}

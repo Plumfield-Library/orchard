@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"strings"
 
 	"github.com/uptrace/bun/schema"
 )
@@ -18,6 +19,19 @@ var ErrBookDoesNotExist = errors.New("book does not exist")
 var ErrUnableToUpdateBook = errors.New("unable to update book")
 
 var ErrUnabletoFetchBooks = errors.New("unable to fetch books")
+
+var ErrUnableToSearchBooks = errors.New("unable to search books")
+
+func sanitizeFTS(q string) string {
+	fields := strings.Fields(q)
+	if len(fields) == 0 {
+		return ""
+	}
+	for i, f := range fields {
+		fields[i] = `"` + strings.ReplaceAll(f, `"`, `""`) + `"`
+	}
+	return strings.Join(fields, " ")
+}
 
 func (d DB) CreateBook(ctx context.Context, book Book) (int64, error) {
 
@@ -76,4 +90,30 @@ func (d *DB) FetchBookById(ctx context.Context, options FetchBookOptions) (*Book
 		return nil, fmt.Errorf("%w: %w", ErrUnabletoFetchBooks, err)
 	}
 	return &book, nil
+}
+
+type SearchBooksOptions struct {
+	Query  string
+	Offset int64
+}
+
+func (d *DB) SearchBooks(ctx context.Context, options SearchBooksOptions) ([]Book, error) {
+	q := sanitizeFTS(options.Query)
+	if q == "" {
+		return nil, nil
+	}
+
+	var books []Book
+	err := d.conn.NewSelect().
+		Model(&books).
+		Join("JOIN books_fts ON books_fts.rowid = b.id").
+		Where("books_fts MATCH ?", q).
+		OrderExpr("bm25(books_fts, 10.0, 5.0)").
+		Limit(100).
+		Offset(options.Offset).
+		Scan(ctx)
+	if err != nil {
+		return nil, fmt.Errorf("%w: %w", ErrUnableToSearchBooks, err)
+	}
+	return books, nil
 }

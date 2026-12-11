@@ -34,6 +34,9 @@ func Init(cfg constants.Secrets) DB {
 	if err := CreateTables(context.Background(), db); err != nil {
 		log.Fatal(err)
 	}
+	if err := ensureFTS(context.Background(), db); err != nil {
+		log.Fatal(err)
+	}
 	return DB{conn: db}
 }
 func (d *DB) Close() error {

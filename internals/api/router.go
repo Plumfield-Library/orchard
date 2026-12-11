@@ -18,5 +18,8 @@ func Router(cfg constants.Secrets) *chi.Mux {
 	apiRouter.Get("/books/{id}", func(w http.ResponseWriter, r *http.Request) {
 		fetchBook(w, r, cfg)
 	})
+	apiRouter.Get("/books/search", func(w http.ResponseWriter, r *http.Request) {
+		searchBooks(w, r, cfg)
+	})
 	return apiRouter
 }
