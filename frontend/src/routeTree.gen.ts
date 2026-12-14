@@ -13,6 +13,7 @@ import { Route as IndexRouteImport } from './routes/index'
 import { Route as AboutRouteImport } from './routes/about'
 import { Route as SearchRouteImport } from './routes/search'
 import { Route as BooksBookIdRouteImport } from './routes/books/$bookId'
+import { Route as TagsTagIdRouteImport } from './routes/tags/$tagId'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -34,18 +35,25 @@ const BooksBookIdRoute = BooksBookIdRouteImport.update({
   path: '/books/$bookId',
   getParentRoute: () => rootRouteImport,
 } as any)
+const TagsTagIdRoute = TagsTagIdRouteImport.update({
+  id: '/tags/$tagId',
+  path: '/tags/$tagId',
+  getParentRoute: () => rootRouteImport,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/about': typeof AboutRoute
   '/search': typeof SearchRoute
   '/books/$bookId': typeof BooksBookIdRoute
+  '/tags/$tagId': typeof TagsTagIdRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/about': typeof AboutRoute
   '/search': typeof SearchRoute
   '/books/$bookId': typeof BooksBookIdRoute
+  '/tags/$tagId': typeof TagsTagIdRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -53,13 +61,15 @@ export interface FileRoutesById {
   '/about': typeof AboutRoute
   '/search': typeof SearchRoute
   '/books/$bookId': typeof BooksBookIdRoute
+  '/tags/$tagId': typeof TagsTagIdRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/' | '/about' | '/search' | '/books/$bookId'
+  fullPaths: '/' | '/about' | '/search' | '/books/$bookId' | '/tags/$tagId'
   fileRoutesByTo: FileRoutesByTo
-  to: '/' | '/about' | '/search' | '/books/$bookId'
-  id: '__root__' | '/' | '/about' | '/search' | '/books/$bookId'
+  to: '/' | '/about' | '/search' | '/books/$bookId' | '/tags/$tagId'
+  id:
+    '__root__' | '/' | '/about' | '/search' | '/books/$bookId' | '/tags/$tagId'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -67,6 +77,7 @@ export interface RootRouteChildren {
   AboutRoute: typeof AboutRoute
   SearchRoute: typeof SearchRoute
   BooksBookIdRoute: typeof BooksBookIdRoute
+  TagsTagIdRoute: typeof TagsTagIdRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -99,6 +110,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof BooksBookIdRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/tags/$tagId': {
+      id: '/tags/$tagId'
+      path: '/tags/$tagId'
+      fullPath: '/tags/$tagId'
+      preLoaderRoute: typeof TagsTagIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
   }
 }
 
@@ -107,6 +125,7 @@ const rootRouteChildren: RootRouteChildren = {
   AboutRoute: AboutRoute,
   SearchRoute: SearchRoute,
   BooksBookIdRoute: BooksBookIdRoute,
+  TagsTagIdRoute: TagsTagIdRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

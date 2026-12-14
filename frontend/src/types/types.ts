@@ -8,6 +8,11 @@ export const SearchResultsModel = z.object({
 	data: z.array(bookSchema),
 	total: z.number(),
 });
+
+export const TagBooksResultModel = z.object({
+	data: z.array(bookSchema),
+	total: z.number(),
+});
 export type CollectionList = z.infer<typeof CollectionListModel>;
 export type BookResponse = z.infer<typeof BookResponseModel>;
 
