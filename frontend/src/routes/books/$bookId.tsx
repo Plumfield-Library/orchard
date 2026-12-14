@@ -1,9 +1,9 @@
 import { useQuery } from "@tanstack/react-query";
 import { createFileRoute } from "@tanstack/react-router";
 import { BookTag } from "@/components/BookTagButton";
+import { Loading } from "@/components/Loading";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Spinner } from "@/components/ui/spinner";
 import { QueryFetchAllCollections, QueryFetchMe } from "@/lib/queries";
 import { parseAuthors } from "@/lib/utils";
 import { bookSchema } from "@/types/database.gen";
@@ -31,7 +31,7 @@ function BookPage() {
 	});
 	if (isPending) {
 		// TODO: Refactor to use a <Skeleton/> or something
-		return <Spinner />;
+		return <Loading />;
 	}
 	if (error != null) {
 		// TODO: Refactor to use real error state

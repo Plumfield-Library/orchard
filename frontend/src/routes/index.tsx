@@ -1,5 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { BookListCard } from "@/components/BookListCard";
+import { Loading } from "@/components/Loading";
 import { QueryFetchBooksByCollections } from "@/lib/queries";
 
 export const Route = createFileRoute("/")({
@@ -7,11 +8,18 @@ export const Route = createFileRoute("/")({
 });
 
 function Index() {
-	const { data: books } = QueryFetchBooksByCollections();
+	const { data: books, isLoading } = QueryFetchBooksByCollections();
+	if (isLoading) {
+		return <Loading />;
+	}
 	return (
 		<div className="p-2">
 			<div className="flex flex-col gap-2 pt-2">
-				{books ? books.map((b) => <BookListCard book={b} />) : ""}
+				{books ? (
+					books.map((b) => <BookListCard book={b} />)
+				) : (
+					<p>No books found</p>
+				)}
 			</div>
 		</div>
 	);

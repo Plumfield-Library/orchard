@@ -1,6 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { BookListCard } from "@/components/BookListCard";
-import { Spinner } from "@/components/ui/spinner";
+import { Loading } from "@/components/Loading";
+
 import { useFilterState } from "@/lib/filterContext";
 import { QuerySearch } from "@/lib/queries";
 
@@ -12,7 +13,7 @@ function RouteComponent() {
 	const { data: books, isLoading, error } = QuerySearch();
 	const { collection } = useFilterState();
 	if (isLoading) {
-		return <Spinner />;
+		return <Loading />;
 	}
 	if (error) {
 		return error.message;
