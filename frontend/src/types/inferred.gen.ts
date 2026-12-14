@@ -3,31 +3,25 @@ import { z } from "zod";
 
 import * as generated from "./database.gen";
 
-export type FetchBooksOption = z.infer<typeof generated.fetchBooksOptionSchema>;
-
-export type FetchBookOptions = z.infer<typeof generated.fetchBookOptionsSchema>;
-
 export type Branch = z.infer<typeof generated.branchSchema>;
 
 export type Collection = z.infer<typeof generated.collectionSchema>;
 
-export type Patron = z.infer<typeof generated.patronSchema>;
-
-export type Book = z.infer<typeof generated.bookSchema>;
+export type Tag = z.infer<typeof generated.tagSchema>;
 
 export type Copy = z.infer<typeof generated.copySchema>;
 
-export type Hold = z.infer<typeof generated.holdSchema>;
-
 export type Series = z.infer<typeof generated.seriesSchema>;
 
-export type Tag = z.infer<typeof generated.tagSchema>;
+export type Patron = z.infer<typeof generated.patronSchema>;
 
 export type Checkout = z.infer<typeof generated.checkoutSchema>;
 
-export type ClassRegistration = z.infer<typeof generated.classRegistrationSchema>;
+export type Hold = z.infer<typeof generated.holdSchema>;
 
 export type Class = z.infer<typeof generated.classSchema>;
+
+export type ClassRegistration = z.infer<typeof generated.classRegistrationSchema>;
 
 export type BookSeries = z.infer<typeof generated.bookSeriesSchema>;
 
@@ -38,3 +32,5 @@ export type BranchPatron = z.infer<typeof generated.branchPatronSchema>;
 export type PatronCollection = z.infer<typeof generated.patronCollectionSchema>;
 
 export type TagBook = z.infer<typeof generated.tagBookSchema>;
+
+export type Book = z.infer<typeof generated.bookSchema>;

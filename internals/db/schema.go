@@ -66,8 +66,8 @@ type Branch struct {
 
 	ID int64 `bun:"id,pk,autoincrement" json:"id"`
 
-	Collections []*Collection `bun:"m2m:branch_collections,join:Branch=Collection" json:"bun_collections,omitempty"`
-	Patrons     []*Patron     `bun:"m2m:branch_patrons,join:Branch=Patron" json:"bun_patrons,omitempty"`
+	Collections []*Collection `bun:"m2m:branch_collections,join:Branch=Collection" json:"bun_collections,omitempty" tstype:"-"`
+	Patrons     []*Patron     `bun:"m2m:branch_patrons,join:Branch=Patron" json:"bun_patrons,omitempty" tstype:"-"`
 }
 
 type Collection struct {
@@ -77,10 +77,10 @@ type Collection struct {
 	Name    string `bun:"name,notnull,unique" json:"name"`
 	Lending bool   `bun:"lending,notnull" json:"lending"`
 
-	Books    []*Book   `bun:"rel:has-many,join:id=collection" json:"bun_books,omitempty"`
-	Copies   []*Copy   `bun:"rel:has-many,join:id=collection" json:"bun_copies,omitempty"`
-	Branches []*Branch `bun:"m2m:branch_collections,join:Collection=Branch" json:"bun_branches,omitempty"`
-	Patrons  []*Patron `bun:"m2m:patron_collection,join:Collection=Patron" json:"bun_patrons,omitempty"`
+	Books    []*Book   `bun:"rel:has-many,join:id=collection" json:"bun_books,omitempty" tstype:"-"`
+	Copies   []*Copy   `bun:"rel:has-many,join:id=collection" json:"bun_copies,omitempty" tstype:"-"`
+	Branches []*Branch `bun:"m2m:branch_collections,join:Collection=Branch" json:"bun_branches,omitempty" tstype:"-"`
+	Patrons  []*Patron `bun:"m2m:patron_collection,join:Collection=Patron" json:"bun_patrons,omitempty" tstype:"-"`
 }
 
 type Book struct {
@@ -95,10 +95,10 @@ type Book struct {
 	CollectionID int64     `bun:"collection,notnull" json:"collection"`
 	Value        float64   `bun:"value,nullzero,default:8.00" json:"value"`
 
-	Collection *Collection `bun:"rel:belongs-to,join:collection=id" json:"bun_collection,omitempty"`
-	Copies     []*Copy     `bun:"rel:has-many,join:id=book" json:"bun_copies,omitempty"`
-	Holds      []*Hold     `bun:"rel:has-many,join:id=book_id" json:"bun_holds,omitempty"`
-	Series     []*Series   `bun:"m2m:book_series,join:Book=Series" json:"bun_series,omitempty"`
+	Collection *Collection `bun:"rel:belongs-to,join:collection=id" json:"bun_collection,omitempty" tstype:"-"`
+	Copies     []*Copy     `bun:"rel:has-many,join:id=book" json:"bun_copies,omitempty" tstype:"-"`
+	Holds      []*Hold     `bun:"rel:has-many,join:id=book_id" json:"bun_holds,omitempty" tstype:"-"`
+	Series     []*Series   `bun:"m2m:book_series,join:Book=Series" json:"bun_series,omitempty" tstype:"-"`
 	Tags       []*Tag      `bun:"m2m:tags_books,join:Book=Tag" json:"bun_tags,omitempty"`
 }
 
@@ -114,9 +114,9 @@ type Copy struct {
 	Status          string    `bun:"status,notnull,default:'present'" json:"status"`
 	CollectionID    int64     `bun:"collection,notnull" json:"collection"`
 
-	Book       *Book       `bun:"rel:belongs-to,join:book=id" json:"bun_book,omitempty"`
-	Collection *Collection `bun:"rel:belongs-to,join:collection=id" json:"bun_collection,omitempty"`
-	Checkouts  []*Checkout `bun:"rel:has-many,join:id=copy_id" json:"bun_checkouts,omitempty"`
+	Book       *Book       `bun:"rel:belongs-to,join:book=id" json:"bun_book,omitempty" tstype:"-"`
+	Collection *Collection `bun:"rel:belongs-to,join:collection=id" json:"bun_collection,omitempty" tstype:"-"`
+	Checkouts  []*Checkout `bun:"rel:has-many,join:id=copy_id" json:"bun_checkouts,omitempty" tstype:"-"`
 }
 
 type Series struct {
@@ -125,7 +125,7 @@ type Series struct {
 	ID    int64  `bun:"id,pk,autoincrement" json:"id"`
 	Title string `bun:"title,notnull,unique" json:"title"`
 
-	Books []*Book `bun:"m2m:book_series,join:Series=Book" json:"bun_books,omitempty"`
+	Books []*Book `bun:"m2m:book_series,join:Series=Book" json:"bun_books,omitempty" tstype:"-"`
 }
 
 type Tag struct {
@@ -134,7 +134,7 @@ type Tag struct {
 	ID   int64  `bun:"id,pk,autoincrement" json:"id"`
 	Name string `bun:"name,notnull,unique" json:"name"`
 
-	Books []*Book `bun:"m2m:tags_books,join:Tag=Book" json:"bun_books,omitempty"`
+	Books []*Book `bun:"m2m:tags_books,join:Tag=Book" json:"bun_books,omitempty" tstype:"-"`
 }
 
 type Patron struct {
@@ -147,11 +147,11 @@ type Patron struct {
 	CanPlaceHolds bool   `bun:"can_place_holds,notnull" json:"can_place_holds"`
 	Email         string `bun:"email,notnull,unique" json:"email"`
 
-	Checkouts     []*Checkout          `bun:"rel:has-many,join:id=patron_id" json:"bun_checkouts,omitempty"`
-	Holds         []*Hold              `bun:"rel:has-many,join:id=patron_id" json:"bun_holds,omitempty"`
-	Registrations []*ClassRegistration `bun:"rel:has-many,join:id=patron" json:"bun_registrations,omitempty"`
-	Branches      []*Branch            `bun:"m2m:branch_patrons,join:Patron=Branch" json:"bun_branches,omitempty"`
-	Collections   []*Collection        `bun:"m2m:patron_collection,join:Patron=Collection" json:"bun_collections,omitempty"`
+	Checkouts     []*Checkout          `bun:"rel:has-many,join:id=patron_id" json:"bun_checkouts,omitempty" tstype:"-"`
+	Holds         []*Hold              `bun:"rel:has-many,join:id=patron_id" json:"bun_holds,omitempty" tstype:"-"`
+	Registrations []*ClassRegistration `bun:"rel:has-many,join:id=patron" json:"bun_registrations,omitempty" tstype:"-"`
+	Branches      []*Branch            `bun:"m2m:branch_patrons,join:Patron=Branch" json:"bun_branches,omitempty" tstype:"-"`
+	Collections   []*Collection        `bun:"m2m:patron_collection,join:Patron=Collection" json:"bun_collections,omitempty" tstype:"-"`
 }
 
 // ---------------------------------------------------------------------------
@@ -168,8 +168,8 @@ type Checkout struct {
 	CopyID     int64      `bun:"copy_id,notnull" json:"copy_id"`
 	PatronID   int64      `bun:"patron_id,notnull" json:"patron_id"`
 
-	Copy   *Copy   `bun:"rel:belongs-to,join:copy_id=id" json:"bun_copy,omitempty"`
-	Patron *Patron `bun:"rel:belongs-to,join:patron_id=id" json:"bun_patron,omitempty"`
+	Copy   *Copy   `bun:"rel:belongs-to,join:copy_id=id" json:"bun_copy,omitempty" tstype:"-"`
+	Patron *Patron `bun:"rel:belongs-to,join:patron_id=id" json:"bun_patron,omitempty" tstype:"-"`
 }
 
 type Hold struct {
@@ -181,8 +181,8 @@ type Hold struct {
 	PatronID  int64     `bun:"patron_id,notnull" json:"patron_id"`
 	BookID    int64     `bun:"book_id,notnull" json:"book_id"`
 
-	Patron *Patron `bun:"rel:belongs-to,join:patron_id=id" json:"bun_patron,omitempty"`
-	Book   *Book   `bun:"rel:belongs-to,join:book_id=id" json:"bun_book,omitempty"`
+	Patron *Patron `bun:"rel:belongs-to,join:patron_id=id" json:"bun_patron,omitempty" tstype:"-"`
+	Book   *Book   `bun:"rel:belongs-to,join:book_id=id" json:"bun_book,omitempty" tstype:"-"`
 }
 
 // ---------------------------------------------------------------------------
@@ -197,7 +197,7 @@ type Class struct {
 	Capacity int    `bun:"capacity,notnull" json:"capacity"`
 	Active   bool   `bun:"active,notnull" json:"active"`
 
-	Registrations []*ClassRegistration `bun:"rel:has-many,join:id=class" json:"bun_registrations,omitempty"`
+	Registrations []*ClassRegistration `bun:"rel:has-many,join:id=class" json:"bun_registrations,omitempty" tstype:"-"`
 }
 
 type ClassRegistration struct {
@@ -208,8 +208,8 @@ type ClassRegistration struct {
 	ClassID     int64  `bun:"class,notnull" json:"class"`
 	PatronID    int64  `bun:"patron,notnull" json:"patron"`
 
-	Class  *Class  `bun:"rel:belongs-to,join:class=id" json:"bun_class,omitempty"`
-	Patron *Patron `bun:"rel:belongs-to,join:patron=id" json:"bun_patron,omitempty"`
+	Class  *Class  `bun:"rel:belongs-to,join:class=id" json:"bun_class,omitempty" tstype:"-"`
+	Patron *Patron `bun:"rel:belongs-to,join:patron=id" json:"bun_patron,omitempty" tstype:"-"`
 }
 
 // ---------------------------------------------------------------------------
@@ -223,8 +223,8 @@ type BookSeries struct {
 	SeriesID     int64 `bun:"series,pk" json:"series"`
 	SeriesNumber *int  `bun:"series_number" json:"series_number"`
 
-	Book   *Book   `bun:"rel:belongs-to,join:book=id" json:"bun_book,omitempty"`
-	Series *Series `bun:"rel:belongs-to,join:series=id" json:"bun_series,omitempty"`
+	Book   *Book   `bun:"rel:belongs-to,join:book=id" json:"bun_book,omitempty" tstype:"-"`
+	Series *Series `bun:"rel:belongs-to,join:series=id" json:"bun_series,omitempty" tstype:"-"`
 }
 
 type BranchCollection struct {
@@ -233,8 +233,8 @@ type BranchCollection struct {
 	BranchID     int64 `bun:"branch,pk" json:"branch"`
 	CollectionID int64 `bun:"collection,pk" json:"collection"`
 
-	Branch     *Branch     `bun:"rel:belongs-to,join:branch=id" json:"bun_branch,omitempty"`
-	Collection *Collection `bun:"rel:belongs-to,join:collection=id" json:"bun_collection,omitempty"`
+	Branch     *Branch     `bun:"rel:belongs-to,join:branch=id" json:"bun_branch,omitempty" tstype:"-"`
+	Collection *Collection `bun:"rel:belongs-to,join:collection=id" json:"bun_collection,omitempty" tstype:"-"`
 }
 
 type BranchPatron struct {
@@ -243,8 +243,8 @@ type BranchPatron struct {
 	BranchID int64 `bun:"branch,pk" json:"branch"`
 	PatronID int64 `bun:"patron,pk" json:"patron"`
 
-	Branch *Branch `bun:"rel:belongs-to,join:branch=id" json:"bun_branch,omitempty"`
-	Patron *Patron `bun:"rel:belongs-to,join:patron=id" json:"bun_patron,omitempty"`
+	Branch *Branch `bun:"rel:belongs-to,join:branch=id" json:"bun_branch,omitempty" tstype:"-"`
+	Patron *Patron `bun:"rel:belongs-to,join:patron=id" json:"bun_patron,omitempty" tstype:"-"`
 }
 
 type PatronCollection struct {
@@ -253,8 +253,8 @@ type PatronCollection struct {
 	CollectionID int64 `bun:"collection,pk" json:"collection"`
 	PatronID     int64 `bun:"patrons,pk" json:"patrons"`
 
-	Collection *Collection `bun:"rel:belongs-to,join:collection=id" json:"bun_collection,omitempty"`
-	Patron     *Patron     `bun:"rel:belongs-to,join:patrons=id" json:"bun_patron,omitempty"`
+	Collection *Collection `bun:"rel:belongs-to,join:collection=id" json:"bun_collection,omitempty" tstype:"-"`
+	Patron     *Patron     `bun:"rel:belongs-to,join:patrons=id" json:"bun_patron,omitempty" tstype:"-"`
 }
 
 type TagBook struct {
@@ -263,6 +263,6 @@ type TagBook struct {
 	TagID  int64 `bun:"tag,pk" json:"tag"`
 	BookID int64 `bun:"book,pk" json:"book"`
 
-	Tag  *Tag  `bun:"rel:belongs-to,join:tag=id" json:"bun_tag,omitempty"`
-	Book *Book `bun:"rel:belongs-to,join:book=id" json:"bun_book,omitempty"`
+	Tag  *Tag  `bun:"rel:belongs-to,join:tag=id" json:"bun_tag,omitempty" tstype:"-"`
+	Book *Book `bun:"rel:belongs-to,join:book=id" json:"bun_book,omitempty" tstype:"-"`
 }

@@ -1,6 +1,11 @@
+type_mappings:
+  time.Time: "string /* RFC3339 */"
+
 packages:
   - path: "library-catalog/internals/db"
     output_path: "./tmp/tygo/out.ts"
 
     exclude_files:
       - "database.go"
+      - "books.go"
+      - "join_tables.go"
