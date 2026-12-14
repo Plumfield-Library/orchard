@@ -1,7 +1,12 @@
 import { QueryClient, useQuery } from "@tanstack/react-query";
 import { patronSchema } from "@/types/database.gen";
-import { BookResponseModel, CollectionListModel } from "@/types/types.ts";
+import {
+	BookResponseModel,
+	CollectionListModel,
+	SearchResultsModel,
+} from "@/types/types.ts";
 import { useFilterState } from "./filterContext";
+import { useSearchState } from "./searchContext";
 
 export const queryClient = new QueryClient({
 	defaultOptions: {
@@ -57,6 +62,20 @@ async function listBooksByCollection(collection: number | null) {
 	const body = await resp.json();
 	return BookResponseModel.parse(body);
 }
+
+async function searchBooks(q: string | null, p: number) {
+	if (!q) {
+		return { data: [], total: 0 };
+	}
+	q = encodeURIComponent(q);
+	const url = `/api/books/search?q=${q}&page=${p}`;
+	const resp = await fetch(url);
+	if (!resp.ok) {
+		throw new Error("Server Error", { cause: 500 });
+	}
+	const body = await resp.json();
+	return SearchResultsModel.parse(body);
+}
 export function QueryFetchMe() {
 	return useQuery({
 		queryKey: ["me"],
@@ -80,8 +99,20 @@ export function QueryFetchAllCollections() {
 export function QueryFetchBooksByCollections() {
 	const { collection } = useFilterState();
 	return useQuery({
-		queryKey: ["collections", collection],
+		queryKey: ["collections", `col_${collection}`],
 		queryFn: () => listBooksByCollection(collection),
+		retry: (failureCount, error) => {
+			if (error.cause === 404) return false;
+			return failureCount < 3;
+		},
+	});
+}
+
+export function QuerySearch() {
+	const { search, page } = useSearchState();
+	return useQuery({
+		queryKey: ["search", `search_${search}`, `search_${page}`],
+		queryFn: () => searchBooks(search, page),
 		retry: (failureCount, error) => {
 			if (error.cause === 404) return false;
 			return failureCount < 3;

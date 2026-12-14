@@ -29,6 +29,6 @@ export function FilterStateProvider({ children }: { children: ReactNode }) {
 export function useFilterState() {
 	const ctx = useContext(FilterStateContext);
 	if (!ctx)
-		throw new Error("useAppState must be used inside <FilterStateProvider>");
+		throw new Error("useFilterState must be used inside <FilterStateProvider>");
 	return ctx;
 }

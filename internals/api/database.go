@@ -171,10 +171,16 @@ func fetchBook(w http.ResponseWriter, r *http.Request, cfg constants.Secrets) {
 
 }
 
+type SearchBooksResponse struct {
+	Data  []db.Book `json:"data"`
+	Total int64     `json:"total"`
+}
+
 func searchBooks(w http.ResponseWriter, r *http.Request, cfg constants.Secrets) {
 	slog.Info("New request", "method", r.Method, "url", r.URL.Path)
 	query := r.URL.Query().Get("q")
-	offsetQuery := r.URL.Query().Get("offset")
+	offsetQuery := r.URL.Query().Get("page")
+	// TODO: add logic to extract out the offset from the page count
 	offset, err := strconv.Atoi(offsetQuery)
 	if err != nil {
 		slog.Error("invalid value for `offset`", "err", err, "url", r.URL.Path)
@@ -188,14 +194,19 @@ func searchBooks(w http.ResponseWriter, r *http.Request, cfg constants.Secrets) 
 	}
 	conn := db.Init(cfg)
 	defer conn.Close()
-	books, err := conn.SearchBooks(context.Background(), db.SearchBooksOptions{Query: query, Offset: int64(offset)})
+	books, total, err := conn.SearchBooks(context.Background(), db.SearchBooksOptions{Query: query, Offset: int64(offset)})
 	if err != nil {
 		slog.Error("Error fetching books", "err", err)
 		http.Error(w, "server error", http.StatusInternalServerError)
 		return
 	}
+	data := SearchBooksResponse{
+		Data:  books,
+		Total: total,
+	}
+
 	var buf bytes.Buffer
-	if err := json.NewEncoder(&buf).Encode(books); err != nil {
+	if err := json.NewEncoder(&buf).Encode(data); err != nil {
 		slog.Error("Error encoding json", "err", err)
 		http.Error(w, "server error", http.StatusInternalServerError)
 	}

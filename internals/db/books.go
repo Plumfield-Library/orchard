@@ -97,23 +97,23 @@ type SearchBooksOptions struct {
 	Offset int64
 }
 
-func (d *DB) SearchBooks(ctx context.Context, options SearchBooksOptions) ([]Book, error) {
+func (d *DB) SearchBooks(ctx context.Context, options SearchBooksOptions) ([]Book, int64, error) {
 	q := sanitizeFTS(options.Query)
 	if q == "" {
-		return nil, nil
+		return nil, 0, nil
 	}
 
-	var books []Book
-	err := d.conn.NewSelect().
+	var books []Book = []Book{}
+	total, err := d.conn.NewSelect().
 		Model(&books).
 		Join("JOIN books_fts ON books_fts.rowid = b.id").
 		Where("books_fts MATCH ?", q).
 		OrderExpr("bm25(books_fts, 10.0, 5.0)").
 		Limit(100).
 		Offset(options.Offset).
-		Scan(ctx)
+		ScanAndCount(ctx)
 	if err != nil {
-		return nil, fmt.Errorf("%w: %w", ErrUnableToSearchBooks, err)
+		return nil, 0, fmt.Errorf("%w: %w", ErrUnableToSearchBooks, err)
 	}
-	return books, nil
+	return books, total, nil
 }

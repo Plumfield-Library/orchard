@@ -20,6 +20,7 @@ import { ToastProvider } from "@/components/ui/toast";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { FilterStateProvider } from "@/lib/filterContext";
 import { queryClient } from "@/lib/queries";
+import { SearchContextProvider } from "@/lib/searchContext";
 
 export const Route = createRootRoute({
 	component: RootComponent,
@@ -27,46 +28,48 @@ export const Route = createRootRoute({
 
 function RootComponent() {
 	return (
-		<FilterStateProvider>
-			<QueryClientProvider client={queryClient}>
-				<div className="bg-sidebar">
-					<ToastProvider>
-						<TooltipProvider>
-							<SidebarProvider>
-								<Sidebar variant="inset">
-									<SidebarHeader>
-										<div className="flex gap-2 items-center">
-											<BookBookmark />
-											<span className="text-lg">Plumfield Library</span>
-										</div>
-									</SidebarHeader>
-									<SidebarContent>
-										<Collections />
-									</SidebarContent>
-									<Footer />
-								</Sidebar>
-								<SidebarInset className="bg-sidebar">
-									<div className="bg-white rounded flex-1">
-										<nav className="border-b  flex p-3">
-											<SidebarTrigger
-												render={
-													<Button variant={"ghost"} size={"lg"}>
-														<SidebarIcon />
-													</Button>
-												}
-											/>
-											<Separator orientation="vertical" />
-											<Search />
-										</nav>
+		<SearchContextProvider>
+			<FilterStateProvider>
+				<QueryClientProvider client={queryClient}>
+					<div className="bg-sidebar">
+						<ToastProvider>
+							<TooltipProvider>
+								<SidebarProvider>
+									<Sidebar variant="inset">
+										<SidebarHeader>
+											<div className="flex gap-2 items-center">
+												<BookBookmark />
+												<span className="text-lg">Plumfield Library</span>
+											</div>
+										</SidebarHeader>
+										<SidebarContent>
+											<Collections />
+										</SidebarContent>
+										<Footer />
+									</Sidebar>
+									<SidebarInset className="bg-sidebar">
+										<div className="bg-white rounded flex-1">
+											<nav className="border-b  flex p-3">
+												<SidebarTrigger
+													render={
+														<Button variant={"ghost"} size={"lg"}>
+															<SidebarIcon />
+														</Button>
+													}
+												/>
+												<Separator orientation="vertical" />
+												<Search />
+											</nav>
 
-										<Outlet />
-									</div>
-								</SidebarInset>
-							</SidebarProvider>
-						</TooltipProvider>
-					</ToastProvider>
-				</div>
-			</QueryClientProvider>
-		</FilterStateProvider>
+											<Outlet />
+										</div>
+									</SidebarInset>
+								</SidebarProvider>
+							</TooltipProvider>
+						</ToastProvider>
+					</div>
+				</QueryClientProvider>
+			</FilterStateProvider>
+		</SearchContextProvider>
 	);
 }
