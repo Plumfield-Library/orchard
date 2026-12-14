@@ -8,8 +8,8 @@ export const Route = createFileRoute("/")({
 });
 
 function Index() {
-	const { data: books, isLoading } = QueryFetchBooksByCollections();
-	if (isLoading) {
+	const { data: books, isPending } = QueryFetchBooksByCollections();
+	if (isPending) {
 		return <Loading />;
 	}
 	return (

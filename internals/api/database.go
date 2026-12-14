@@ -173,11 +173,17 @@ func searchBooks(w http.ResponseWriter, r *http.Request, client *db.DB) {
 	slog.Info("New request", "method", r.Method, "url", r.URL.Path)
 	query := r.URL.Query().Get("q")
 	offsetQuery := r.URL.Query().Get("page")
-	// TODO: add logic to extract out the offset from the page count
 	offset, err := strconv.Atoi(offsetQuery)
 	if err != nil {
 		slog.Error("invalid value for `offset`", "err", err, "url", r.URL.Path)
 		http.Error(w, "invalid value for `offset`", http.StatusBadRequest)
+		return
+	}
+	collectionQuery := r.URL.Query().Get("collection")
+	collection, err := strconv.Atoi(collectionQuery)
+	if err != nil {
+		slog.Error("invalid value for `collection`", "err", err, "url", r.URL.Path)
+		http.Error(w, "invalid value for `collection`", http.StatusBadRequest)
 		return
 	}
 	if query == "" {
@@ -185,7 +191,7 @@ func searchBooks(w http.ResponseWriter, r *http.Request, client *db.DB) {
 		http.Error(w, "missing query", http.StatusBadRequest)
 		return
 	}
-	books, total, err := client.SearchBooks(context.Background(), db.SearchBooksOptions{Query: query, Offset: int64(offset) * 100})
+	books, total, err := client.SearchBooks(context.Background(), db.SearchBooksOptions{Query: query, Offset: int64(offset) * 100, Collection: collection})
 	if err != nil {
 		slog.Error("Error fetching books", "err", err)
 		http.Error(w, "server error", http.StatusInternalServerError)
@@ -214,6 +220,7 @@ type FetchBooksByTagResponse struct {
 func fetchBooksByTag(w http.ResponseWriter, r *http.Request, client *db.DB) {
 	slog.Info("New request", "method", r.Method, "url", r.URL.Path)
 	offsetQuery, _ := strconv.ParseInt(r.URL.Query().Get("page"), 10, 64)
+	collectionQuery, _ := strconv.ParseInt(r.URL.Query().Get("collection"), 10, 64)
 	id, err := strconv.ParseInt(chi.URLParam(r, "id"), 10, 64)
 	if err != nil {
 		slog.Error("Invalid book id", "err", err, "url", r.URL.Path)
@@ -222,8 +229,9 @@ func fetchBooksByTag(w http.ResponseWriter, r *http.Request, client *db.DB) {
 	}
 	ctx := context.Background()
 	books, total, err := client.FetchBooksForTag(ctx, db.FetchBooksForTagsOptions{
-		Offset: offsetQuery,
-		Tag:    id,
+		Offset:     offsetQuery,
+		Tag:        id,
+		Collection: collectionQuery,
 	})
 
 	data := FetchBooksByTagResponse{

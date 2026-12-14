@@ -63,12 +63,12 @@ async function listBooksByCollection(collection: number | null) {
 	return BookResponseModel.parse(body);
 }
 
-async function searchBooks(q: string | null, p: number) {
+async function searchBooks(q: string | null, p: number, c: number | null) {
 	if (!q) {
 		return { data: [], total: 0 };
 	}
 	q = encodeURIComponent(q);
-	const url = `/api/books/search?q=${q}&page=${p}`;
+	const url = `/api/books/search?q=${q}&page=${p}&collection=${c ?? 0}`;
 	const resp = await fetch(url);
 	if (!resp.ok) {
 		throw new Error("Server Error", { cause: 500 });
@@ -110,9 +110,10 @@ export function QueryFetchBooksByCollections() {
 
 export function QuerySearch() {
 	const { search, page } = useSearchState();
+	const { collection } = useFilterState();
 	return useQuery({
-		queryKey: ["search", `search_${search}`, `search_${page}`],
-		queryFn: () => searchBooks(search, page),
+		queryKey: ["search", `search_${search}`, `search_${page}`, collection],
+		queryFn: () => searchBooks(search, page, collection),
 		retry: (failureCount, error) => {
 			if (error.cause === 404) return false;
 			return failureCount < 3;

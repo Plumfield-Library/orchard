@@ -1,6 +1,6 @@
 import type { ReactElement } from "react";
-import type { Collection } from "@/dbtypes";
 import { useFilterState } from "@/lib/filterContext";
+import type { Collection } from "@/types/inferred.gen";
 import type { CollectionList } from "@/types/types";
 import {
 	Combobox,

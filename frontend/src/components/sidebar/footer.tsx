@@ -8,11 +8,11 @@ import {
 } from "@/components/ui/sidebar";
 import { QueryFetchMe } from "@/lib/queries";
 export const Footer = () => {
-	const { data: user, error, isLoading } = QueryFetchMe();
+	const { data: user, error, isPending } = QueryFetchMe();
 	return (
 		<SidebarFooter>
 			<SidebarMenu>
-				{isLoading ? (
+				{isPending ? (
 					<SidebarMenuSkeleton />
 				) : (
 					<SidebarMenuItem>

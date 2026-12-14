@@ -1,8 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { BookListCard } from "@/components/BookListCard";
 import { Loading } from "@/components/Loading";
-
-import { useFilterState } from "@/lib/filterContext";
 import { QuerySearch } from "@/lib/queries";
 
 export const Route = createFileRoute("/search")({
@@ -10,19 +8,14 @@ export const Route = createFileRoute("/search")({
 });
 
 function RouteComponent() {
-	const { data: books, isLoading, error } = QuerySearch();
-	const { collection } = useFilterState();
-	if (isLoading) {
+	const { data: books, isPending, error } = QuerySearch();
+	if (isPending) {
 		return <Loading />;
 	}
 	if (error) {
 		return error.message;
 	}
-	let Cards = books
-		? books?.data
-				.filter((b) => (collection ? b.collection == collection : true))
-				.map((b) => <BookListCard book={b} />)
-		: [];
+	let Cards = books ? books?.data.map((b) => <BookListCard book={b} />) : [];
 	if (Cards.length < 1) {
 		Cards = [<p>No books found</p>];
 	}

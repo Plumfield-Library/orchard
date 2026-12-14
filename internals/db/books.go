@@ -93,8 +93,9 @@ func (d *DB) FetchBookById(ctx context.Context, options FetchBookOptions) (*Book
 }
 
 type SearchBooksOptions struct {
-	Query  string
-	Offset int64
+	Query      string
+	Offset     int64
+	Collection int
 }
 
 func (d *DB) SearchBooks(ctx context.Context, options SearchBooksOptions) ([]Book, int64, error) {
@@ -104,13 +105,17 @@ func (d *DB) SearchBooks(ctx context.Context, options SearchBooksOptions) ([]Boo
 	}
 
 	var books []Book = []Book{}
-	total, err := d.conn.NewSelect().
+	query := d.conn.NewSelect().
 		Model(&books).
 		Join("JOIN books_fts ON books_fts.rowid = b.id").
 		Where("books_fts MATCH ?", q).
 		OrderExpr("bm25(books_fts, 10.0, 5.0)").
 		Limit(100).
-		Offset(options.Offset).
+		Offset(options.Offset)
+	if options.Collection != 0 {
+		query = query.Where("collection = ?", options.Collection)
+	}
+	total, err := query.
 		ScanAndCount(ctx)
 	if err != nil {
 		return nil, 0, fmt.Errorf("%w: %w", ErrUnableToSearchBooks, err)
