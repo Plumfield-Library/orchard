@@ -6,7 +6,6 @@ import (
 	"encoding/json"
 	"errors"
 
-	"library-catalog/internals/constants"
 	"library-catalog/internals/db"
 
 	"bytes"
@@ -27,11 +26,9 @@ type BookResponse struct {
 	Authors string `json:"authors"`
 }
 
-func fetchCollections(w http.ResponseWriter, r *http.Request, cfg constants.Secrets) {
+func fetchCollections(w http.ResponseWriter, r *http.Request, client *db.DB) {
 	slog.Info("New request", "method", r.Method, "url", r.URL.Path)
 	ctx := context.Background()
-	client := db.Init(cfg)
-	defer client.Close()
 	coll, err := client.FetchAllCollections(ctx)
 	if err != nil {
 		if errors.Is(err, db.ErrNoCollectionsFound) {
@@ -69,10 +66,8 @@ func fetchCollections(w http.ResponseWriter, r *http.Request, cfg constants.Secr
 	w.Write(buf.Bytes())
 }
 
-func fetchBooksByCollection(w http.ResponseWriter, r *http.Request, cfg constants.Secrets) {
+func fetchBooksByCollection(w http.ResponseWriter, r *http.Request, client *db.DB) {
 	slog.Info("New request", "method", r.Method, "url", r.URL.Path)
-	client := db.Init(cfg)
-	defer client.Close()
 	ctx := context.Background()
 	offsetQuery := r.URL.Query().Get("offset")
 	tagsQuery := r.URL.Query().Get("tags")
@@ -137,7 +132,7 @@ func fetchBooksByCollection(w http.ResponseWriter, r *http.Request, cfg constant
 
 }
 
-func fetchBook(w http.ResponseWriter, r *http.Request, cfg constants.Secrets) {
+func fetchBook(w http.ResponseWriter, r *http.Request, client *db.DB) {
 	slog.Info("New request", "method", r.Method, "url", r.URL.Path)
 	id, err := strconv.ParseInt(chi.URLParam(r, "id"), 10, 64)
 	tagsQuery := r.URL.Query().Get("tags")
@@ -150,10 +145,8 @@ func fetchBook(w http.ResponseWriter, r *http.Request, cfg constants.Secrets) {
 		http.Error(w, "invalid id", http.StatusBadRequest)
 		return
 	}
-	conn := db.Init(cfg)
-	defer conn.Close()
 	ctx := context.Background()
-	book, err := conn.FetchBookById(ctx, db.FetchBookOptions{ID: id, Tags: tags})
+	book, err := client.FetchBookById(ctx, db.FetchBookOptions{ID: id, Tags: tags})
 
 	if errors.Is(err, sql.ErrNoRows) {
 		slog.Error("Book does not exist", "err", err, "url", r.URL.Path)
@@ -176,7 +169,7 @@ type SearchBooksResponse struct {
 	Total int64     `json:"total"`
 }
 
-func searchBooks(w http.ResponseWriter, r *http.Request, cfg constants.Secrets) {
+func searchBooks(w http.ResponseWriter, r *http.Request, client *db.DB) {
 	slog.Info("New request", "method", r.Method, "url", r.URL.Path)
 	query := r.URL.Query().Get("q")
 	offsetQuery := r.URL.Query().Get("page")
@@ -192,9 +185,7 @@ func searchBooks(w http.ResponseWriter, r *http.Request, cfg constants.Secrets) 
 		http.Error(w, "missing query", http.StatusBadRequest)
 		return
 	}
-	conn := db.Init(cfg)
-	defer conn.Close()
-	books, total, err := conn.SearchBooks(context.Background(), db.SearchBooksOptions{Query: query, Offset: int64(offset) * 100})
+	books, total, err := client.SearchBooks(context.Background(), db.SearchBooksOptions{Query: query, Offset: int64(offset) * 100})
 	if err != nil {
 		slog.Error("Error fetching books", "err", err)
 		http.Error(w, "server error", http.StatusInternalServerError)
@@ -220,7 +211,7 @@ type FetchBooksByTagResponse struct {
 	Total int64      `json:"total"`
 }
 
-func fetchBooksByTag(w http.ResponseWriter, r *http.Request, cfg constants.Secrets) {
+func fetchBooksByTag(w http.ResponseWriter, r *http.Request, client *db.DB) {
 	slog.Info("New request", "method", r.Method, "url", r.URL.Path)
 	offsetQuery, _ := strconv.ParseInt(r.URL.Query().Get("page"), 10, 64)
 	id, err := strconv.ParseInt(chi.URLParam(r, "id"), 10, 64)
@@ -229,10 +220,8 @@ func fetchBooksByTag(w http.ResponseWriter, r *http.Request, cfg constants.Secre
 		http.Error(w, "invalid id", http.StatusBadRequest)
 		return
 	}
-	conn := db.Init(cfg)
-	defer conn.Close()
 	ctx := context.Background()
-	books, total, err := conn.FetchBooksForTag(ctx, db.FetchBooksForTagsOptions{
+	books, total, err := client.FetchBooksForTag(ctx, db.FetchBooksForTagsOptions{
 		Offset: offsetQuery,
 		Tag:    id,
 	})
@@ -256,7 +245,7 @@ func fetchBooksByTag(w http.ResponseWriter, r *http.Request, cfg constants.Secre
 	w.Write(buf.Bytes())
 }
 
-func fetchTag(w http.ResponseWriter, r *http.Request, cfg constants.Secrets) {
+func fetchTag(w http.ResponseWriter, r *http.Request, client *db.DB) {
 	slog.Info("New request", "method", r.Method, "url", r.URL.Path)
 	id, err := strconv.ParseInt(chi.URLParam(r, "id"), 10, 64)
 	if err != nil {
@@ -264,10 +253,8 @@ func fetchTag(w http.ResponseWriter, r *http.Request, cfg constants.Secrets) {
 		http.Error(w, "invalid id", http.StatusBadRequest)
 		return
 	}
-	conn := db.Init(cfg)
-	defer conn.Close()
 	ctx := context.Background()
-	data, err := conn.FetchTag(ctx, id)
+	data, err := client.FetchTag(ctx, id)
 	if err != nil {
 		slog.Error("Error fetching tags", "err", err)
 		http.Error(w, "server error", http.StatusInternalServerError)

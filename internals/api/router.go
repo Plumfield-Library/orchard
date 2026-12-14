@@ -1,31 +1,31 @@
 package api
 
 import (
-	"library-catalog/internals/constants"
+	"library-catalog/internals/db"
 	"net/http"
 
 	"github.com/go-chi/chi/v5"
 )
 
-func Router(cfg constants.Secrets) *chi.Mux {
+func Router(client *db.DB) *chi.Mux {
 	apiRouter := chi.NewRouter()
 	apiRouter.Get("/collections/list", func(w http.ResponseWriter, r *http.Request) {
-		fetchCollections(w, r, cfg)
+		fetchCollections(w, r, client)
 	})
 	apiRouter.Get("/books/list", func(w http.ResponseWriter, r *http.Request) {
-		fetchBooksByCollection(w, r, cfg)
+		fetchBooksByCollection(w, r, client)
 	})
 	apiRouter.Get("/books/{id}", func(w http.ResponseWriter, r *http.Request) {
-		fetchBook(w, r, cfg)
+		fetchBook(w, r, client)
 	})
 	apiRouter.Get("/books/search", func(w http.ResponseWriter, r *http.Request) {
-		searchBooks(w, r, cfg)
+		searchBooks(w, r, client)
 	})
 	apiRouter.Get("/tags/{id}", func(w http.ResponseWriter, r *http.Request) {
-		fetchTag(w, r, cfg)
+		fetchTag(w, r, client)
 	})
 	apiRouter.Get("/tags/{id}/books", func(w http.ResponseWriter, r *http.Request) {
-		fetchBooksByTag(w, r, cfg)
+		fetchBooksByTag(w, r, client)
 	})
 	return apiRouter
 }

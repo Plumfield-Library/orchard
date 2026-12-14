@@ -5,6 +5,7 @@ import (
 	"embed"
 	"library-catalog/internals/api"
 	"library-catalog/internals/auth"
+	"library-catalog/internals/db"
 	"log"
 	"log/slog"
 	"net/http"
@@ -50,7 +51,9 @@ func main() {
 
 	r.Handle("/", handler)
 	r.Mount("/auth", auth.Router(cfg))
-	r.Mount("/api", api.Router(cfg))
+	client := db.Init(cfg)
+	defer client.Close()
+	r.Mount("/api", api.Router(&client))
 
 	slog.Info("Starting server", "port", "8080")
 	http.ListenAndServe(":8080", r)
