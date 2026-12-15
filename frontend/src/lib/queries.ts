@@ -2,7 +2,6 @@ import { QueryClient, useQuery } from "@tanstack/react-query";
 import { responseSchema } from "@/types/api.gen";
 import { patronSchema } from "@/types/database.gen";
 import type { Request } from "@/types/inferred-api.gen";
-import { BookResponseModel, CollectionListModel } from "@/types/types.ts";
 import { useFilterState } from "./filterContext";
 import { useSearchState } from "./searchContext";
 
@@ -29,9 +28,14 @@ async function fetchMe() {
 }
 
 async function fetchCollections() {
-	const resp = await fetch("/api/collections/list", {
-		method: "GET",
-		credentials: "include",
+	const request: Request = {
+		collection: {
+			list: true,
+		},
+	};
+	const resp = await fetch("/api/public", {
+		method: "POST",
+		body: JSON.stringify(request),
 	});
 	if (!resp.ok) {
 		if (resp.status === 404) {
@@ -40,16 +44,26 @@ async function fetchCollections() {
 		throw new Error("Server Error", { cause: 500 });
 	}
 	const body = await resp.json();
-	return CollectionListModel.parse(body);
+	return responseSchema.parse(body);
 }
 
 async function listBooksByCollection(collection: number | null) {
-	const url = collection
-		? `/api/books/list?collection=${collection}`
-		: "/api/books/list";
-	const resp = await fetch(url, {
-		method: "GET",
-		credentials: "include",
+	const request: Request = {
+		book: {
+			type: "list",
+			list: {
+				collection: collection ?? 0,
+				tags: [],
+				page: 0,
+			},
+			addons: {
+				tags: false,
+			},
+		},
+	};
+	const resp = await fetch("/api/public", {
+		method: "POST",
+		body: JSON.stringify(request),
 	});
 	if (!resp.ok) {
 		if (resp.status === 404) {
@@ -58,7 +72,7 @@ async function listBooksByCollection(collection: number | null) {
 		throw new Error("Server Error", { cause: 500 });
 	}
 	const body = await resp.json();
-	return BookResponseModel.parse(body);
+	return responseSchema.parse(body);
 }
 
 async function searchBooks(q: string | null, p: number, c: number | null) {

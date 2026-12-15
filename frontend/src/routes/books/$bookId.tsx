@@ -6,7 +6,8 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { QueryFetchAllCollections, QueryFetchMe } from "@/lib/queries";
 import { parseAuthors } from "@/lib/utils";
-import { bookSchema } from "@/types/database.gen";
+import { responseSchema } from "@/types/api.gen";
+import type { Request } from "@/types/inferred-api.gen";
 export const Route = createFileRoute("/books/$bookId")({
 	component: BookPage,
 });
@@ -15,6 +16,15 @@ function BookPage() {
 	const { bookId } = Route.useParams();
 	const { data: collections } = QueryFetchAllCollections();
 	const { data: user } = QueryFetchMe();
+	const req: Request = {
+		book: {
+			type: "single",
+			book_id: Number(bookId),
+			addons: {
+				tags: true,
+			},
+		},
+	};
 	const {
 		data: book,
 		isPending,
@@ -22,10 +32,13 @@ function BookPage() {
 	} = useQuery({
 		queryKey: ["book", bookId],
 		queryFn: () =>
-			fetch(`/api/books/${bookId}?tags=true`).then(async (r) => {
+			fetch(`/api/public`, {
+				method: "POST",
+				body: JSON.stringify(req),
+			}).then(async (r) => {
 				if (!r.ok) throw new Error(r.statusText);
 				const b = await r.json();
-				return bookSchema.parse(b);
+				return responseSchema.parse(b);
 			}),
 		staleTime: 5 * 60 * 1000,
 	});
@@ -37,25 +50,27 @@ function BookPage() {
 		// TODO: Refactor to use real error state
 		return <p>{error.message}</p>;
 	}
-	const collection = collections?.filter((c) => c.id === book.collection)[0];
-	const tags = book.bun_tags ?? [];
+	const collection = collections?.collection_response?.list.filter(
+		(c) => c.id === book.book_response?.book?.collection,
+	)[0];
+	const tags = book.book_response?.book?.bun_tags ?? [];
 
 	return (
 		<div className="typeset typeset-doc p-4">
 			<div className="flex justify-between items-center flex-wrap">
 				<div className="flex gap-4 flex-1 items-center">
-					<h1 className="mt-0">{book.title}</h1>
+					<h1 className="mt-0">{book.book_response?.book?.title}</h1>
 					{collection ? <Badge>{collection.name}</Badge> : ""}
 				</div>
 				{user ? <Button>Place Hold</Button> : ""}
 			</div>
 
 			<div>
-				{parseAuthors(book.authors ?? "").map((s) => (
+				{parseAuthors(book.book_response?.book?.authors ?? "").map((s) => (
 					<Badge variant={"outline"}>{s}</Badge>
 				))}
 			</div>
-			{book.description}
+			{book.book_response?.book?.description}
 			{tags.length > 0 ? (
 				<div>
 					<h3>Tags</h3>
@@ -68,7 +83,7 @@ function BookPage() {
 			)}
 			<div className=" p-4 pt-0  rounded border ">
 				<h3 className="mt-2">Review</h3>
-				{book.book_review?.split("\n").map((s) => (
+				{book.book_response?.book?.book_review?.split("\n").map((s) => (
 					<p>{s}</p>
 				))}
 			</div>

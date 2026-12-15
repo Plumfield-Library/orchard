@@ -14,7 +14,9 @@ import {
 
 export const BookListCard = ({ book }: { book: Book }) => {
 	const { data: collections } = QueryFetchAllCollections();
-	const collection = collections?.filter((c) => c.id === book.collection)[0];
+	const collection = collections?.collection_response?.list?.filter(
+		(c) => c.id === book.collection,
+	)[0];
 	return (
 		<Item
 			variant="outline"

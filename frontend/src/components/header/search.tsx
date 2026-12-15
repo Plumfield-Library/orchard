@@ -44,7 +44,7 @@ export function Search() {
 				</InputGroupAddon>
 			</InputGroup>
 			<FilterDialog
-				collections={collections ?? []}
+				collections={collections?.collection_response?.list ?? []}
 				Trigger={
 					<Button variant="outline">
 						<Filter />

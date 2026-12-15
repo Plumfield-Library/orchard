@@ -29,7 +29,7 @@ export function Collections() {
 						All
 					</SidebarMenuButton>
 				</SidebarMenuItem>
-				{collections?.map((c) => (
+				{collections?.collection_response?.list.map((c) => (
 					<SidebarMenuItem key={c.id}>
 						<SidebarMenuButton
 							isActive={collection === c.id}
