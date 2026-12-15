@@ -33,4 +33,6 @@ export type PatronCollection = z.infer<typeof generated.patronCollectionSchema>;
 
 export type TagBook = z.infer<typeof generated.tagBookSchema>;
 
+export type FetchBooksForTagsOptions = z.infer<typeof generated.fetchBooksForTagsOptionsSchema>;
+
 export type Book = z.infer<typeof generated.bookSchema>;

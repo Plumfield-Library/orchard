@@ -27,5 +27,8 @@ func Router(client *db.DB) *chi.Mux {
 	apiRouter.Get("/tags/{id}/books", func(w http.ResponseWriter, r *http.Request) {
 		fetchBooksByTag(w, r, client)
 	})
+	apiRouter.Post("/public", func(w http.ResponseWriter, r *http.Request) {
+		apiHandler(w, r, client)
+	})
 	return apiRouter
 }

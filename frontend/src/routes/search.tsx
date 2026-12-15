@@ -8,14 +8,15 @@ export const Route = createFileRoute("/search")({
 });
 
 function RouteComponent() {
-	const { data: books, isPending, error } = QuerySearch();
+	const { data, isPending, error } = QuerySearch();
 	if (isPending) {
 		return <Loading />;
 	}
 	if (error) {
 		return error.message;
 	}
-	let Cards = books ? books?.data.map((b) => <BookListCard book={b} />) : [];
+	const books = data.book_response?.book_list;
+	let Cards = books?.map((b) => <BookListCard book={b} />) ?? [];
 	if (Cards.length < 1) {
 		Cards = [<p>No books found</p>];
 	}

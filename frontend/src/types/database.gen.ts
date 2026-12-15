@@ -98,6 +98,12 @@ export const tagBookSchema = z.object({
     book: z.number()
 });
 
+export const fetchBooksForTagsOptionsSchema = z.object({
+    Tag: z.number(),
+    Offset: z.number(),
+    Collection: z.number()
+});
+
 export const bookSchema = z.object({
     id: z.number(),
     title: z.string(),

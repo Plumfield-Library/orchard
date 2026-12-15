@@ -1,10 +1,8 @@
 import { QueryClient, useQuery } from "@tanstack/react-query";
+import { responseSchema } from "@/types/api.gen";
 import { patronSchema } from "@/types/database.gen";
-import {
-	BookResponseModel,
-	CollectionListModel,
-	SearchResultsModel,
-} from "@/types/types.ts";
+import type { Request } from "@/types/inferred-api.gen";
+import { BookResponseModel, CollectionListModel } from "@/types/types.ts";
 import { useFilterState } from "./filterContext";
 import { useSearchState } from "./searchContext";
 
@@ -65,16 +63,33 @@ async function listBooksByCollection(collection: number | null) {
 
 async function searchBooks(q: string | null, p: number, c: number | null) {
 	if (!q) {
-		return { data: [], total: 0 };
+		return {};
 	}
-	q = encodeURIComponent(q);
-	const url = `/api/books/search?q=${q}&page=${p}&collection=${c ?? 0}`;
-	const resp = await fetch(url);
+
+	const request: Request = {
+		book: {
+			addons: {
+				tags: false,
+			},
+			type: "query",
+			query: q,
+			list: {
+				page: p,
+				tags: [],
+				collection: c ?? 0,
+			},
+		},
+	};
+
+	const resp = await fetch("/api/public", {
+		method: "POST",
+		body: JSON.stringify(request),
+	});
 	if (!resp.ok) {
 		throw new Error("Server Error", { cause: 500 });
 	}
 	const body = await resp.json();
-	return SearchResultsModel.parse(body);
+	return responseSchema.parse(body);
 }
 export function QueryFetchMe() {
 	return useQuery({
