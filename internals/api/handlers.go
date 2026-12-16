@@ -3,6 +3,7 @@ package api
 import (
 	"bytes"
 	"encoding/json"
+	"errors"
 	"library-catalog/internals/db"
 	"log/slog"
 	"net/http"
@@ -32,8 +33,25 @@ func apiHandler(w http.ResponseWriter, r *http.Request, db *db.DB) {
 			return
 		})
 	}
+	if req.Tag != nil {
+		g.Go(func() (err error) {
+			resp.Tag, err = handleTagRequest(req.Tag, db, ctx)
+			return
+		})
+	}
 	if err := g.Wait(); err != nil {
 		slog.Error("unable to process request", "url", r.URL.Path, "err", err)
+		if errors.Is(err, ErrBadRequest) ||
+			errors.Is(err, ErrMissingID) ||
+			errors.Is(err, ErrMissingQuery) ||
+			errors.Is(err, ErrMissingType) {
+			http.Error(w, err.Error(), http.StatusBadRequest)
+			return
+		}
+		if errors.Is(err, ErrNotImplemented) {
+			http.Error(w, err.Error(), http.StatusNotImplemented)
+			return
+		}
 		http.Error(w, err.Error(), http.StatusInternalServerError)
 		return
 	}

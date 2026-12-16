@@ -23,6 +23,10 @@ export type FetchBooksByTagResponse = z.infer<typeof generated.fetchBooksByTagRe
 
 export type BookRequest = z.infer<typeof generated.bookRequestSchema>;
 
-export type Response = z.infer<typeof generated.responseSchema>;
+export type TagRequest = z.infer<typeof generated.tagRequestSchema>;
+
+export type TagResouceResponse = z.infer<typeof generated.tagResouceResponseSchema>;
 
 export type Request = z.infer<typeof generated.requestSchema>;
+
+export type Response = z.infer<typeof generated.responseSchema>;

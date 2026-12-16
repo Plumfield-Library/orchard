@@ -4,51 +4,58 @@ import { BookListCard } from "@/components/BookListCard";
 import { Filter } from "@/components/Filter";
 import { Loading } from "@/components/Loading";
 import { useFilterState } from "@/lib/filterContext";
-import { tagSchema } from "@/types/database.gen";
-import { TagBooksResultModel } from "@/types/types";
+import { responseSchema } from "@/types/api.gen";
+import type { Request } from "@/types/inferred-api.gen";
 
 export const Route = createFileRoute("/tags/$tagId")({
 	component: RouteComponent,
 });
 async function fetchBooks(tagId: string, collection: number | null) {
-	const resp = await fetch(
-		`/api/tags/${tagId}/books?collection=${collection ?? 0}`,
-	);
+	const req: Request = {
+		book: {
+			type: "list",
+			addons: {
+				tags: false,
+			},
+			list: {
+				tags: [Number(tagId)],
+				collection: collection ?? 0,
+				page: 0,
+			},
+		},
+		tag: {
+			tag_id: Number(tagId),
+			type: "single",
+		},
+	};
+	const resp = await fetch("/api/public", {
+		method: "POST",
+		body: JSON.stringify(req),
+	});
 	if (!resp.ok) {
 		throw new Error("Server Error", { cause: 500 });
 	}
 	const body = await resp.json();
-	return TagBooksResultModel.parse(body);
-}
-async function fetchTag(tagId: string) {
-	const resp = await fetch(`/api/tags/${tagId}`);
-	if (!resp.ok) {
-		throw new Error("Server Error", { cause: 500 });
-	}
-	const body = await resp.json();
-	return tagSchema.parse(body);
+	return responseSchema.parse(body);
 }
 function RouteComponent() {
 	const { tagId } = Route.useParams();
 	const { collection } = useFilterState();
-	const { data: books, isPending } = useQuery({
+	const { data, isPending } = useQuery({
 		queryKey: [`tag_${tagId}_books`, collection],
 		queryFn: () => fetchBooks(tagId, collection),
 	});
-	const { data: tag, isPending: tagLoading } = useQuery({
-		queryKey: [`tag_${tagId}`],
-		queryFn: () => fetchTag(tagId),
-	});
-	if (isPending || tagLoading) {
+	const books = data?.book_response?.book_list;
+	if (isPending) {
 		return <Loading />;
 	}
 	return (
 		<div className="p-2 typeset">
-			<h1>{tag?.name}</h1>
+			<h1>{data?.tag_response?.tag.name}</h1>
 			<Filter />
 			<div className="flex flex-col gap-2 pt-2">
-				{books?.data && books.data.length > 0 ? (
-					books?.data.map((b) => <BookListCard book={b} />)
+				{books && books.length > 0 ? (
+					books.map((b) => <BookListCard book={b} />)
 				) : (
 					<p>No books found</p>
 				)}

@@ -56,12 +56,24 @@ export const bookRequestSchema = z.object({
     addons: bookRequestAddonsSchema
 });
 
-export const responseSchema = z.object({
-    book_response: bookResourceResponseSchema.optional(),
-    collection_response: collectionResourceResponseSchema.optional()
+export const tagRequestSchema = z.object({
+    type: z.string().optional(),
+    tag_id: z.number()
+});
+
+export const tagResouceResponseSchema = z.object({
+    tag: z.any().optional(),
+    tag_list: z.array(z.union([z.any(), z.undefined()])).optional()
 });
 
 export const requestSchema = z.object({
     book: bookRequestSchema.optional(),
-    collection: collectionRequestSchema.optional()
+    collection: collectionRequestSchema.optional(),
+    tag: tagRequestSchema.optional()
+});
+
+export const responseSchema = z.object({
+    book_response: bookResourceResponseSchema.optional(),
+    collection_response: collectionResourceResponseSchema.optional(),
+    tag_response: tagResouceResponseSchema.optional()
 });

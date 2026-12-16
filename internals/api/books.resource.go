@@ -29,10 +29,8 @@ type BookResourceResponse struct {
 	RowsReturned *int64     `json:"rows_returned,omitempty"`
 }
 
-var ErrMissingType = errors.New("missing type for request")
 var ErrMissingID = errors.New("missing id for resource")
 var ErrMissingQuery = errors.New("missing query for request")
-var ErrBadRequest = errors.New("bad request")
 
 func handleBookRequest(r *BookRequest, d *db.DB, ctx context.Context) (*BookResourceResponse, error) {
 	if r == nil {
