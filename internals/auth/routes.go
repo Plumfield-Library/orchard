@@ -11,7 +11,6 @@ import (
 	"time"
 
 	"github.com/go-chi/chi/v5"
-	"github.com/metalblueberry/console"
 )
 
 var ErrNoCookieFound = errors.New("no cookie found")
@@ -36,7 +35,7 @@ func me(w http.ResponseWriter, r *http.Request, cfg constants.Secrets) {
 
 		claims, err := ValidateToken(tokenStr, client, cfg)
 		if err != nil {
-			console.Error(err.Error())
+
 			if errors.Is(err, ErrPatronLackingPermissions) || errors.Is(err, db.ErrPatronDoesNotExist) {
 				cookie := &http.Cookie{
 					Name:     constants.SessionCookieDomain,
@@ -65,7 +64,7 @@ func me(w http.ResponseWriter, r *http.Request, cfg constants.Secrets) {
 		w.WriteHeader(http.StatusOK)
 
 		if err := json.NewEncoder(w).Encode(body); err != nil {
-			console.Error(err.Error())
+
 			http.Error(w, "Failed to generate JSON response", http.StatusInternalServerError)
 			return
 		}
@@ -97,7 +96,7 @@ func requestToken(w http.ResponseWriter, r *http.Request, cfg constants.Secrets)
 	query := fmt.Sprintf("?token=%s", token)
 
 	// TODO replace with email flow
-	console.Log(query)
+	slog.Info(query)
 
 	w.WriteHeader(http.StatusOK)
 
@@ -130,7 +129,7 @@ func verify(w http.ResponseWriter, r *http.Request, cfg constants.Secrets) {
 			http.Error(w, "Unauthorized", http.StatusUnauthorized)
 			return
 		}
-		console.Error(err.Error())
+
 		http.Error(w, "Internal server error", http.StatusInternalServerError)
 		return
 	}
@@ -182,7 +181,6 @@ func authMiddleware(token string, client db.DB, cfg constants.Secrets) *db.Patro
 	claims, err := ValidateToken(token, client, cfg)
 	if err != nil {
 		// log the error; return nil
-		console.Error(err.Error())
 		return nil // consumers should reject any nil result as 403 Unauthorized
 	}
 	return &claims.Patron

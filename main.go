@@ -5,6 +5,7 @@ import (
 	"embed"
 	"library-catalog/internals/api"
 	"library-catalog/internals/auth"
+	"library-catalog/internals/constants"
 	"library-catalog/internals/db"
 	"log"
 	"log/slog"
@@ -12,11 +13,10 @@ import (
 	"os"
 	"time"
 
-	"library-catalog/internals/constants"
-
 	"github.com/go-chi/chi/v5"
 	"github.com/go-chi/chi/v5/middleware"
 	"github.com/lmittmann/tint"
+	"github.com/modelcontextprotocol/go-sdk/mcp"
 	"github.com/raystack/salt/server/spa"
 	"github.com/xavidop/mamori"
 )
@@ -25,6 +25,7 @@ import (
 var content embed.FS
 
 func main() {
+
 	cfg, err := mamori.Load[constants.Secrets](context.Background())
 	if err != nil {
 		log.Fatalf("failed to load configuration: %v", err)
@@ -54,7 +55,12 @@ func main() {
 	client := db.Init(cfg)
 	defer client.Close()
 	r.Mount("/api", api.Router(&client))
+	mcpServer := api.MCPHandler(&client)
 
+	mcpHandler := mcp.NewStreamableHTTPHandler(
+		func(r *http.Request) *mcp.Server { return mcpServer }, nil,
+	)
+	r.Handle("/mcp", mcpHandler)
 	slog.Info("Starting server", "port", "8080")
 	http.ListenAndServe(":8080", r)
 }
