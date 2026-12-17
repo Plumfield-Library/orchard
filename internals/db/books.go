@@ -30,7 +30,7 @@ func sanitizeFTS(q string) string {
 	for i, f := range fields {
 		fields[i] = `"` + strings.ReplaceAll(f, `"`, `""`) + `"`
 	}
-	return strings.Join(fields, " ")
+	return strings.Join(fields, " OR ")
 }
 
 func (d DB) CreateBook(ctx context.Context, book Book) (int64, error) {

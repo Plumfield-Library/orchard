@@ -8,7 +8,7 @@ import (
 )
 
 type MCPSearchBooksArgs struct {
-	Query      string `json:"query" jsonschema:"The string to search for in the title and authors of the books"`
+	Query      string `json:"query" jsonschema:"The string to search for in the title and authors of the books. Matches each escaped token in the string via sql MATCH token1 OR token2 OR ..."`
 	Tags       bool   `json:"tags,omitempty" jsonschema:"Set to true if you want book's tags included in the response"`
 	Collection int    `json:"collection,omitempty" jsonschema:"The ID of the collection to filter by (optional)"`
 	Offset     int    `json:"limit,omitempty" jsonschema:"What offset to return from. Defaults to 0 (optional)"`
