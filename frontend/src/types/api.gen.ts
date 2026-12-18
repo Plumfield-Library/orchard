@@ -27,31 +27,28 @@ export const collectionResourceResponseSchema = z.object({
     list: z.array(z.any())
 });
 
-export const collectionListResponseSchema = z.object({
-    name: z.string(),
-    id: z.number(),
-    lending: z.boolean()
+export const mcpSearchBooksArgsSchema = z.object({
+    query: z.string(),
+    tags: z.boolean().optional(),
+    collection: z.number().optional(),
+    limit: z.number().optional()
 });
 
-export const bookResponseSchema = z.object({
+export const mcpBookSchema = z.object({
     title: z.string(),
-    authors: z.string()
+    authors: z.string().optional(),
+    tags: z.array(z.string())
 });
 
-export const searchBooksResponseSchema = z.object({
-    data: z.array(bookSchema),
-    total: z.number()
-});
-
-export const fetchBooksByTagResponseSchema = z.object({
-    data: z.array(bookSchema).optional(),
-    total: z.number()
+export const mcpSearchBooksResponseSchema = z.object({
+    books: z.array(mcpBookSchema),
+    total_results: z.number()
 });
 
 export const bookRequestSchema = z.object({
     type: z.string().optional(),
     book_id: z.number().optional(),
-    list: bookRequestFiltersSchema.optional(),
+    filter: bookRequestFiltersSchema.optional(),
     query: z.string().optional(),
     addons: bookRequestAddonsSchema
 });

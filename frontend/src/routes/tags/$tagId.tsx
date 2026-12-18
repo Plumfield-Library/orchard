@@ -17,7 +17,7 @@ async function fetchBooks(tagId: string, collection: number | null) {
 			addons: {
 				tags: false,
 			},
-			list: {
+			filter: {
 				tags: [Number(tagId)],
 				collection: collection ?? 0,
 				page: 0,

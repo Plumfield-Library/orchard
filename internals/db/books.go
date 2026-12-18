@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"strings"
 
+	"github.com/uptrace/bun"
 	"github.com/uptrace/bun/schema"
 )
 
@@ -51,6 +52,7 @@ type FetchBooksOption struct {
 	Offset     int64
 	Collection int64
 	Tags       bool
+	FilterTags []int64
 }
 
 func (d *DB) FetchBooks(ctx context.Context, options FetchBooksOption) ([]Book, error) {
@@ -64,9 +66,14 @@ func (d *DB) FetchBooks(ctx context.Context, options FetchBooksOption) ([]Book, 
 	if options.Collection != 0 {
 		q = q.Where("collection = ?", options.Collection)
 	}
-	if options.Tags == true {
-		q = q.Relation("Tags")
+	if len(options.FilterTags) > 0 {
+		q = q.Join("JOIN tags_books AS tb ON tb.book = b.id").
+			Where("tb.tag in (?)", bun.List(options.FilterTags))
 	}
+	if options.Tags == true {
+		q.Relation("Tags")
+	}
+
 	err = q.Scan(ctx)
 	if err != nil {
 		return nil, fmt.Errorf("%w: %w", ErrUnabletoFetchBooks, err)

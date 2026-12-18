@@ -13,13 +13,11 @@ export type CollectionRequest = z.infer<typeof generated.collectionRequestSchema
 
 export type CollectionResourceResponse = z.infer<typeof generated.collectionResourceResponseSchema>;
 
-export type CollectionListResponse = z.infer<typeof generated.collectionListResponseSchema>;
+export type MCPSearchBooksArgs = z.infer<typeof generated.mcpSearchBooksArgsSchema>;
 
-export type BookResponse = z.infer<typeof generated.bookResponseSchema>;
+export type MCPBook = z.infer<typeof generated.mcpBookSchema>;
 
-export type SearchBooksResponse = z.infer<typeof generated.searchBooksResponseSchema>;
-
-export type FetchBooksByTagResponse = z.infer<typeof generated.fetchBooksByTagResponseSchema>;
+export type MCPSearchBooksResponse = z.infer<typeof generated.mcpSearchBooksResponseSchema>;
 
 export type BookRequest = z.infer<typeof generated.bookRequestSchema>;
 

@@ -10,14 +10,14 @@ import (
 type BookRequest struct {
 	Type   *string             `json:"type"`
 	BookId *int                `json:"book_id"`
-	List   *BookRequestFilters `json:"list"`
+	Filter *BookRequestFilters `json:"filter"`
 	Query  *string             `json:"query"`
 	Addons BookRequestAddons   `json:"addons"`
 }
 type BookRequestFilters struct {
-	Collection int   `json:"collection"`
-	Tags       []int `json:"tags"`
-	Page       int   `json:"page"`
+	Collection int     `json:"collection"`
+	Tags       []int64 `json:"tags"`
+	Page       int     `json:"page"`
 }
 type BookRequestAddons struct {
 	Tags bool `json:"tags"`
@@ -51,11 +51,12 @@ func handleBookRequest(r *BookRequest, d *db.DB, ctx context.Context) (*BookReso
 		return &BookResourceResponse{Book: data}, err
 	case "list":
 		var fetchOptions = db.FetchBooksOption{}
-		if r.List != nil {
+		if r.Filter != nil {
 			fetchOptions = db.FetchBooksOption{
-				Offset:     int64(constants.PageToOffset(r.List.Page)),
+				Offset:     int64(constants.PageToOffset(r.Filter.Page)),
 				Tags:       r.Addons.Tags,
-				Collection: int64(r.List.Collection),
+				Collection: int64(r.Filter.Collection),
+				FilterTags: r.Filter.Tags,
 			}
 		}
 		data, err := d.FetchBooks(ctx, fetchOptions)
@@ -67,11 +68,12 @@ func handleBookRequest(r *BookRequest, d *db.DB, ctx context.Context) (*BookReso
 		var searchOptions = db.SearchBooksOptions{
 			Query: *r.Query,
 		}
-		if r.List != nil {
+		if r.Filter != nil {
 			searchOptions = db.SearchBooksOptions{
 				Query:      *r.Query,
-				Offset:     int64(constants.PageToOffset(r.List.Page)),
-				Collection: r.List.Collection,
+				Offset:     int64(constants.PageToOffset(r.Filter.Page)),
+				Collection: r.Filter.Collection,
+				// TODO: add tag filtering to search
 			}
 		}
 		data, rr, err := d.SearchBooks(ctx, searchOptions)

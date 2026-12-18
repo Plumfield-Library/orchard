@@ -51,7 +51,7 @@ async function listBooksByCollection(collection: number | null) {
 	const request: Request = {
 		book: {
 			type: "list",
-			list: {
+			filter: {
 				collection: collection ?? 0,
 				tags: [],
 				page: 0,
@@ -87,7 +87,7 @@ async function searchBooks(q: string | null, p: number, c: number | null) {
 			},
 			type: "query",
 			query: q,
-			list: {
+			filter: {
 				page: p,
 				tags: [],
 				collection: c ?? 0,
