@@ -13,6 +13,10 @@ export type CollectionRequest = z.infer<typeof generated.collectionRequestSchema
 
 export type CollectionResourceResponse = z.infer<typeof generated.collectionResourceResponseSchema>;
 
+export type HoldsRequest = z.infer<typeof generated.holdsRequestSchema>;
+
+export type HoldsResonse = z.infer<typeof generated.holdsResonseSchema>;
+
 export type MCPSearchBooksArgs = z.infer<typeof generated.mcpSearchBooksArgsSchema>;
 
 export type MCPBook = z.infer<typeof generated.mcpBookSchema>;

@@ -11,6 +11,9 @@ packages:
   - path: "library-catalog/internals/api"
     output_path: "./tmp/tygo/api.out.ts"
     frontmatter: |
-      import type { Book } from "./database.out";
+      import type { Book, Hold, FetchHoldsFilters,FetchHoldsOptions} from "./database.out";
     type_mappings:
       db.Book: "Book"
+      db.Hold: "Hold"
+      db.FetchHoldsFilters: "FetchHoldsFilters"
+      db.FetchHoldsOptions: "FetchHoldsOptions"

@@ -1,6 +1,7 @@
 package auth
 
 import (
+	"context"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -177,18 +178,35 @@ func logOut(w http.ResponseWriter, r *http.Request) {
 	http.SetCookie(w, cookie)
 }
 
-func authMiddleware(token string, client db.DB, cfg constants.Secrets) *db.Patron {
-	claims, err := ValidateToken(token, client, cfg)
-	if err != nil {
-		// log the error; return nil
-		return nil // consumers should reject any nil result as 403 Unauthorized
+type ctxKey int
+
+const claimsKey ctxKey = iota
+
+func AuthContext(client db.DB, cfg constants.Secrets) func(http.Handler) http.Handler {
+	return func(next http.Handler) http.Handler {
+		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			cookie, err := r.Cookie(constants.SessionCookieName)
+			if err != nil {
+				// http.ErrNoCookie: anonymous request, carry on
+				next.ServeHTTP(w, r)
+				return
+			}
+
+			claims, err := ValidateToken(cookie.Value, client, cfg)
+
+			ctx := context.WithValue(r.Context(), claimsKey, claims)
+			next.ServeHTTP(w, r.WithContext(ctx))
+		})
 	}
-	return &claims.Patron
+}
+func ClaimsFromContext(ctx context.Context) (*CustomClaims, bool) {
+	claims, ok := ctx.Value(claimsKey).(*CustomClaims)
+	return claims, ok && claims != nil
 }
 
 func parseCookie(r *http.Request, target *string) error {
 
-	cookie, err := r.Cookie(constants.SessionCookieDomain)
+	cookie, err := r.Cookie(constants.SessionCookieName)
 	if err == nil {
 		*target = cookie.Value
 		return nil

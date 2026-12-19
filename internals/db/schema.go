@@ -182,7 +182,7 @@ type Hold struct {
 	BookID    int64     `bun:"book_id,notnull" json:"book_id"`
 
 	Patron *Patron `bun:"rel:belongs-to,join:patron_id=id" json:"bun_patron,omitempty" tstype:"-"`
-	Book   *Book   `bun:"rel:belongs-to,join:book_id=id" json:"bun_book,omitempty" tstype:"-"`
+	Book   *Book   `bun:"rel:belongs-to,join:book_id=id" json:"book,omitempty"`
 }
 
 // ---------------------------------------------------------------------------

@@ -54,7 +54,7 @@ func main() {
 	r.Mount("/auth", auth.Router(cfg))
 	client := db.Init(cfg)
 	defer client.Close()
-	r.Mount("/api", api.Router(&client))
+	r.Mount("/api", api.Router(&client, cfg))
 	mcpServer := api.MCPHandler(&client)
 
 	mcpHandler := mcp.NewStreamableHTTPHandler(

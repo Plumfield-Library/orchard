@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"encoding/json"
 	"errors"
+	"library-catalog/internals/auth"
 	"library-catalog/internals/db"
 	"log/slog"
 	"net/http"
@@ -36,6 +37,21 @@ func apiHandler(w http.ResponseWriter, r *http.Request, db *db.DB) {
 	if req.Tag != nil {
 		g.Go(func() (err error) {
 			resp.Tag, err = handleTagRequest(req.Tag, db, ctx)
+			return
+		})
+	}
+	if req.Hold != nil {
+		g.Go(func() (err error) {
+			patron, ok := auth.ClaimsFromContext(ctx)
+			if !ok {
+				return ErrUnauthorized
+			}
+			r := HoldsRequest{
+				Filters: req.Hold.Filters,
+				Patron:  patron.Patron.ID,
+			}
+
+			resp.Hold, err = handleHoldRequest(r, db, ctx)
 			return
 		})
 	}

@@ -3,6 +3,8 @@ import { z } from "zod";
 
 import * as generated from "./database.gen";
 
+export type FetchHoldsFilters = z.infer<typeof generated.fetchHoldsFiltersSchema>;
+
 export type Branch = z.infer<typeof generated.branchSchema>;
 
 export type Collection = z.infer<typeof generated.collectionSchema>;
@@ -17,7 +19,7 @@ export type Patron = z.infer<typeof generated.patronSchema>;
 
 export type Checkout = z.infer<typeof generated.checkoutSchema>;
 
-export type Hold = z.infer<typeof generated.holdSchema>;
+export type Book = z.infer<typeof generated.bookSchema>;
 
 export type Class = z.infer<typeof generated.classSchema>;
 
@@ -35,4 +37,6 @@ export type TagBook = z.infer<typeof generated.tagBookSchema>;
 
 export type FetchBooksForTagsOptions = z.infer<typeof generated.fetchBooksForTagsOptionsSchema>;
 
-export type Book = z.infer<typeof generated.bookSchema>;
+export type FetchHoldsOptions = z.infer<typeof generated.fetchHoldsOptionsSchema>;
+
+export type Hold = z.infer<typeof generated.holdSchema>;
