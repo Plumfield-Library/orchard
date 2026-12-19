@@ -18,7 +18,7 @@ typegen:
 	tygo generate
 	cd frontend && pnpm exec ts-to-zod --all
 count:
-	cloc --exclude-dir=node_modules,dist .
+	tokei
 test-db:
 	@echo "Starting turso dev..."
 	@turso dev --port 8080 > /dev/null 2>&1 & \
