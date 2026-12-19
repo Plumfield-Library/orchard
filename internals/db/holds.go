@@ -24,7 +24,7 @@ func (d *DB) FetchHoldsForPatron(ctx context.Context, options FetchHoldsOptions)
 		return nil, ErrMissingPatronID
 	}
 	var holds []Hold
-	q := d.conn.NewSelect().Model(holds).Where("patron_id = ?", options.Patron)
+	q := d.conn.NewSelect().Model(&holds).Where("patron_id = ?", options.Patron)
 	f := options.Filters
 	now := time.Now().UTC()
 	switch {
@@ -35,7 +35,7 @@ func (d *DB) FetchHoldsForPatron(ctx context.Context, options FetchHoldsOptions)
 	default:
 		// both set, or neither: no time filter, return all of the patron's holds
 	}
-	q.Relation("Books")
+	q.Relation("Book")
 	if err := q.Scan(ctx); err != nil {
 		return nil, fmt.Errorf("%w: %w", ErrUnableToFetchHolds, err)
 	}

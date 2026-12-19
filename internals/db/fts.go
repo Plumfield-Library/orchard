@@ -13,18 +13,18 @@ var ftsStatements = []string{
 		tokenize='porter unicode61 remove_diacritics 2'
 	)`,
 	`CREATE TRIGGER IF NOT EXISTS books_ai AFTER INSERT ON books BEGIN
-		INSERT INTO books_fts(rowid, title, author)
-		VALUES (new.id, new.title, new.author);
+		INSERT INTO books_fts(rowid, title, authors)
+		VALUES (new.id, new.title, new.authors);
 	END`,
 	`CREATE TRIGGER IF NOT EXISTS books_ad AFTER DELETE ON books BEGIN
-		INSERT INTO books_fts(books_fts, rowid, title, author)
-		VALUES ('delete', old.id, old.title, old.author);
+		INSERT INTO books_fts(books_fts, rowid, title, authors)
+		VALUES ('delete', old.id, old.title, old.authors);
 	END`,
 	`CREATE TRIGGER IF NOT EXISTS books_au AFTER UPDATE ON books BEGIN
-		INSERT INTO books_fts(books_fts, rowid, title, author)
-		VALUES ('delete', old.id, old.title, old.author);
-		INSERT INTO books_fts(rowid, title, author)
-		VALUES (new.id, new.title, new.author);
+		INSERT INTO books_fts(books_fts, rowid, title, authors)
+		VALUES ('delete', old.id, old.title, old.authors);
+		INSERT INTO books_fts(rowid, title, authors)
+		VALUES (new.id, new.title, new.authors);
 	END`,
 }
 

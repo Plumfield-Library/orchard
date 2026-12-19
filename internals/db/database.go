@@ -6,6 +6,8 @@ import (
 	"library-catalog/internals/constants"
 	"log"
 
+	"time"
+
 	"github.com/uptrace/bun"
 	"github.com/uptrace/bun/dialect/sqlitedialect"
 	turso "turso.tech/database/tursogo-serverless"
@@ -24,7 +26,9 @@ func Init(cfg constants.Secrets) DB {
 	db := bun.NewDB(sqldb, sqlitedialect.New())
 
 	// 3. Verify the connection
-	if err := db.PingContext(context.Background()); err != nil {
+	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+	defer cancel()
+	if err := db.PingContext(ctx); err != nil {
 		sqldb.Close()
 		log.Fatalf("failed to connect to Turso: %v", err)
 	}

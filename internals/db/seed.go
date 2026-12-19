@@ -12,13 +12,8 @@ import (
 // takes care of that.
 //
 // Inserts use ON CONFLICT DO NOTHING, so running Seed again leaves existing
-// rows untouched. Pass reset=true to delete the seeded tables first.
-func Seed(ctx context.Context, d DB, reset bool) error {
-	if reset {
-		if err := resetSeedTables(ctx, d); err != nil {
-			return err
-		}
-	}
+// rows untouched.
+func Seed(ctx context.Context, d DB) error {
 
 	data := sampleSeedData()
 
@@ -35,6 +30,7 @@ func Seed(ctx context.Context, d DB, reset bool) error {
 			{"books", &data.books},
 			{"copies", &data.copies},
 			{"tags_books", &data.tagBooks},
+			{"holds", &data.holds},
 		}
 		for _, insert := range inserts {
 			if _, err := tx.NewInsert().Model(insert.dest).Ignore().Exec(ctx); err != nil {
@@ -43,34 +39,4 @@ func Seed(ctx context.Context, d DB, reset bool) error {
 		}
 		return nil
 	})
-}
-
-// resetSeedTables removes every row that Seed may write, children before
-// parents. Tables that only exist to hold references (checkouts, holds, etc.)
-// are cleared too, so the database is left in a clean seed state.
-func resetSeedTables(ctx context.Context, d DB) error {
-	tables := []string{
-		"class_registration",
-		"checkouts",
-		"holds",
-		"book_series",
-		"tags_books",
-		"branch_collections",
-		"branch_patrons",
-		"patron_collection",
-		"copies",
-		"books",
-		"patrons",
-		"classes",
-		"series",
-		"tags",
-		"collections",
-		"branches",
-	}
-	for _, table := range tables {
-		if _, err := d.conn.ExecContext(ctx, "DELETE FROM "+table); err != nil {
-			return fmt.Errorf("reset %s: %w", table, err)
-		}
-	}
-	return nil
 }

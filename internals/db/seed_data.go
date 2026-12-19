@@ -11,6 +11,7 @@ type seedDataset struct {
 	books       []Book
 	copies      []Copy
 	tagBooks    []TagBook
+	holds       []Hold
 }
 
 func sampleSeedData() seedDataset {
@@ -146,6 +147,19 @@ func sampleSeedData() seedDataset {
 			{TagID: 4, BookID: 3},
 			{TagID: 4, BookID: 4},
 			{TagID: 1, BookID: 4},
+		},
+		holds: []Hold{
+			{
+				ExpiresAt: time.Date(2027, 1, 1, 0, 0, 0, 0, time.UTC),
+				PatronID:  1,
+				BookID:    1,
+			},
+			{
+				PlacedAt:  time.Date(2026, 1, 1, 0, 0, 0, 0, time.UTC),
+				ExpiresAt: time.Date(2026, 1, 1, 0, 0, 0, 0, time.UTC),
+				PatronID:  1,
+				BookID:    1,
+			},
 		},
 	}
 }
