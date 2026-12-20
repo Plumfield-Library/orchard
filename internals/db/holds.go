@@ -23,18 +23,22 @@ func (d *DB) FetchHoldsForPatron(ctx context.Context, options FetchHoldsOptions)
 	if options.Patron == 0 {
 		return nil, ErrMissingPatronID
 	}
-	var holds []Hold
-	q := d.conn.NewSelect().Model(&holds).Where("patron_id = ?", options.Patron)
 	f := options.Filters
-	now := time.Now().UTC()
-	switch {
-	case f.Active && !f.Expired:
-		q = q.Where("h.expires_at > ?", now)
-	case f.Expired && !f.Active:
-		q = q.Where("h.expires_at <= ?", now)
-	default:
-		// both set, or neither: no time filter, return all of the patron's holds
+	if !f.Expired && !f.Active {
+		return []Hold{}, nil
 	}
+	var holds []Hold
+
+	now := time.Now().UTC()
+	q := d.conn.NewSelect().Model(&holds).Where("patron_id = ?", options.Patron)
+	if f.Active && f.Expired {
+		// No expires_at filter needed
+	} else if f.Active {
+		q = q.Where("expires_at > ?", now)
+	} else if f.Expired {
+		q = q.Where("expires_at <= ?", now)
+	}
+
 	q.Relation("Book")
 	if err := q.Scan(ctx); err != nil {
 		return nil, fmt.Errorf("%w: %w", ErrUnableToFetchHolds, err)

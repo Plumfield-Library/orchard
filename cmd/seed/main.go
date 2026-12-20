@@ -7,7 +7,7 @@
 // Usage:
 //
 //	go run ./cmd/seed            # insert any missing seed rows
-package seed
+package main
 
 import (
 	"context"

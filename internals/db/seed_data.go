@@ -16,7 +16,7 @@ type seedDataset struct {
 
 func sampleSeedData() seedDataset {
 	createdAt := mustSeedTime("2026-11-15 22:42:36")
-
+	now := time.Now().UTC()
 	return seedDataset{
 		collections: []Collection{
 			{ID: 1, Name: "Main", Lending: true},
@@ -150,13 +150,12 @@ func sampleSeedData() seedDataset {
 		},
 		holds: []Hold{
 			{
-				ExpiresAt: time.Date(2027, 1, 1, 0, 0, 0, 0, time.UTC),
+				ExpiresAt: now.Add(24 * time.Hour), // active
 				PatronID:  1,
 				BookID:    1,
 			},
 			{
-				PlacedAt:  time.Date(2026, 1, 1, 0, 0, 0, 0, time.UTC),
-				ExpiresAt: time.Date(2026, 1, 1, 0, 0, 0, 0, time.UTC),
+				ExpiresAt: now.Add(-24 * time.Hour), // expired
 				PatronID:  1,
 				BookID:    1,
 			},

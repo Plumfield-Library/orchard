@@ -6,7 +6,7 @@ import { QueryClientProvider } from "@tanstack/react-query";
 import { BookBookmark, SidebarIcon } from "lucide-react";
 import { Collections } from "@/components/sidebar/collections";
 import { Footer } from "@/components/sidebar/footer";
-
+import { PatronPages } from "@/components/sidebar/patronPages";
 import { Separator } from "@/components/ui/separator";
 import {
 	Sidebar,
@@ -44,6 +44,7 @@ function RootComponent() {
 										</SidebarHeader>
 										<SidebarContent>
 											<Collections />
+											<PatronPages />
 										</SidebarContent>
 										<Footer />
 									</Sidebar>

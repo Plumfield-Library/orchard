@@ -47,6 +47,26 @@ async function fetchCollections() {
 	return responseSchema.parse(body);
 }
 
+async function fetchHoldsForPatron(active: boolean, expired: boolean) {
+	const request: Request = {
+		hold: {
+			filters: {
+				active,
+				expired,
+			},
+		},
+	};
+	const resp = await fetch("/api/public", {
+		method: "POST",
+		body: JSON.stringify(request),
+		credentials: "include",
+	});
+	if (!resp.ok) {
+		throw new Error("Server Error", { cause: 500 });
+	}
+	const body = await resp.json();
+	return responseSchema.parse(body);
+}
 async function listBooksByCollection(collection: number | null) {
 	const request: Request = {
 		book: {
@@ -143,6 +163,17 @@ export function QuerySearch() {
 	return useQuery({
 		queryKey: ["search", `search_${search}`, `search_${page}`, collection],
 		queryFn: () => searchBooks(search, page, collection),
+		retry: (failureCount, error) => {
+			if (error.cause === 404) return false;
+			return failureCount < 3;
+		},
+	});
+}
+
+export function QueryHolds(active: boolean, expired: boolean) {
+	return useQuery({
+		queryKey: ["holds", `active_${active}`, `expired_${expired}`],
+		queryFn: () => fetchHoldsForPatron(active, expired),
 		retry: (failureCount, error) => {
 			if (error.cause === 404) return false;
 			return failureCount < 3;

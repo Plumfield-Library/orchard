@@ -14,12 +14,12 @@ func TestFetchHoldsForPatron(t *testing.T) {
 		total int64
 	}{
 		{
-			name: "fetch all holds",
+			name: "fetch holds without filters",
 			opts: FetchHoldsOptions{
 				Patron: 1,
 			},
 			err:   nil,
-			total: 2,
+			total: 0,
 		},
 		{
 			name: "fetch expired holds",
@@ -42,6 +42,18 @@ func TestFetchHoldsForPatron(t *testing.T) {
 			},
 			err:   nil,
 			total: 1,
+		},
+		{
+			name: "fetch all holds",
+			opts: FetchHoldsOptions{
+				Patron: 1,
+				Filters: FetchHoldsFilters{
+					Active:  true,
+					Expired: true,
+				},
+			},
+			err:   nil,
+			total: 2,
 		},
 	}
 	for _, tc := range tests {

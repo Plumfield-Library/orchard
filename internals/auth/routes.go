@@ -30,7 +30,8 @@ func me(w http.ResponseWriter, r *http.Request, cfg constants.Secrets) {
 	//
 	// 	}
 	var tokenStr string
-	if err := parseCookie(r, &tokenStr); err == nil {
+	err := parseCookie(r, &tokenStr)
+	if err == nil {
 		client := db.Init(cfg)
 		defer client.Close()
 
@@ -39,7 +40,7 @@ func me(w http.ResponseWriter, r *http.Request, cfg constants.Secrets) {
 
 			if errors.Is(err, ErrPatronLackingPermissions) || errors.Is(err, db.ErrPatronDoesNotExist) {
 				cookie := &http.Cookie{
-					Name:     constants.SessionCookieDomain,
+					Name:     constants.SessionCookieName,
 					Value:    "",
 					Path:     "/",
 					Domain:   constants.SessionCookieDomain,
@@ -71,6 +72,7 @@ func me(w http.ResponseWriter, r *http.Request, cfg constants.Secrets) {
 		}
 		return
 	}
+	slog.Error("unable to parse cookie", "err", err)
 	http.Error(w, "Unauthorized", http.StatusUnauthorized)
 
 }
@@ -136,7 +138,7 @@ func verify(w http.ResponseWriter, r *http.Request, cfg constants.Secrets) {
 	}
 	http.SetCookie(w, &http.Cookie{
 		Expires:  time.Now().Add(SessionExpTime),
-		Name:     constants.SessionCookieDomain,
+		Name:     constants.SessionCookieName,
 		Value:    cookie,
 		Path:     "/",
 		HttpOnly: true,
@@ -153,7 +155,7 @@ func verify(w http.ResponseWriter, r *http.Request, cfg constants.Secrets) {
 	// write cookie after json works
 	http.SetCookie(w, &http.Cookie{
 		Expires:  time.Now().Add(SessionExpTime),
-		Name:     constants.SessionCookieDomain,
+		Name:     constants.SessionCookieName,
 		Value:    cookie,
 		Path:     "/",
 		HttpOnly: true,
@@ -167,7 +169,7 @@ func verify(w http.ResponseWriter, r *http.Request, cfg constants.Secrets) {
 func logOut(w http.ResponseWriter, r *http.Request) {
 	slog.Info("New request", "method", r.Method, "url", r.URL.Path)
 	cookie := &http.Cookie{
-		Name:     constants.SessionCookieDomain,
+		Name:     constants.SessionCookieName,
 		Value:    "",
 		Path:     "/",
 		Domain:   constants.SessionCookieDomain,

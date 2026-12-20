@@ -2,14 +2,13 @@ package api
 
 import (
 	"errors"
-	"library-catalog/internals/db"
 )
 
 type Request struct {
-	Book       *BookRequest          `json:"book"`
-	Collection *CollectionRequest    `json:"collection"`
-	Tag        *TagRequest           `json:"tag"`
-	Hold       *db.FetchHoldsOptions `json:"hold"`
+	Book       *BookRequest       `json:"book"`
+	Collection *CollectionRequest `json:"collection"`
+	Tag        *TagRequest        `json:"tag"`
+	Hold       *HoldsRequest      `json:"hold"`
 }
 
 type Response struct {

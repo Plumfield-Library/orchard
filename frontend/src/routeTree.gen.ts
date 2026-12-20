@@ -11,6 +11,8 @@
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as AboutRouteImport } from './routes/about'
+import { Route as HoldsRouteImport } from './routes/holds'
+import { Route as LoginRouteImport } from './routes/login'
 import { Route as SearchRouteImport } from './routes/search'
 import { Route as BooksBookIdRouteImport } from './routes/books/$bookId'
 import { Route as TagsTagIdRouteImport } from './routes/tags/$tagId'
@@ -23,6 +25,16 @@ const IndexRoute = IndexRouteImport.update({
 const AboutRoute = AboutRouteImport.update({
   id: '/about',
   path: '/about',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const HoldsRoute = HoldsRouteImport.update({
+  id: '/holds',
+  path: '/holds',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const LoginRoute = LoginRouteImport.update({
+  id: '/login',
+  path: '/login',
   getParentRoute: () => rootRouteImport,
 } as any)
 const SearchRoute = SearchRouteImport.update({
@@ -44,6 +56,8 @@ const TagsTagIdRoute = TagsTagIdRouteImport.update({
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/about': typeof AboutRoute
+  '/holds': typeof HoldsRoute
+  '/login': typeof LoginRoute
   '/search': typeof SearchRoute
   '/books/$bookId': typeof BooksBookIdRoute
   '/tags/$tagId': typeof TagsTagIdRoute
@@ -51,6 +65,8 @@ export interface FileRoutesByFullPath {
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/about': typeof AboutRoute
+  '/holds': typeof HoldsRoute
+  '/login': typeof LoginRoute
   '/search': typeof SearchRoute
   '/books/$bookId': typeof BooksBookIdRoute
   '/tags/$tagId': typeof TagsTagIdRoute
@@ -59,22 +75,47 @@ export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
   '/about': typeof AboutRoute
+  '/holds': typeof HoldsRoute
+  '/login': typeof LoginRoute
   '/search': typeof SearchRoute
   '/books/$bookId': typeof BooksBookIdRoute
   '/tags/$tagId': typeof TagsTagIdRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/' | '/about' | '/search' | '/books/$bookId' | '/tags/$tagId'
+  fullPaths:
+    | '/'
+    | '/about'
+    | '/holds'
+    | '/login'
+    | '/search'
+    | '/books/$bookId'
+    | '/tags/$tagId'
   fileRoutesByTo: FileRoutesByTo
-  to: '/' | '/about' | '/search' | '/books/$bookId' | '/tags/$tagId'
+  to:
+    | '/'
+    | '/about'
+    | '/holds'
+    | '/login'
+    | '/search'
+    | '/books/$bookId'
+    | '/tags/$tagId'
   id:
-    '__root__' | '/' | '/about' | '/search' | '/books/$bookId' | '/tags/$tagId'
+    | '__root__'
+    | '/'
+    | '/about'
+    | '/holds'
+    | '/login'
+    | '/search'
+    | '/books/$bookId'
+    | '/tags/$tagId'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   AboutRoute: typeof AboutRoute
+  HoldsRoute: typeof HoldsRoute
+  LoginRoute: typeof LoginRoute
   SearchRoute: typeof SearchRoute
   BooksBookIdRoute: typeof BooksBookIdRoute
   TagsTagIdRoute: typeof TagsTagIdRoute
@@ -94,6 +135,20 @@ declare module '@tanstack/react-router' {
       path: '/about'
       fullPath: '/about'
       preLoaderRoute: typeof AboutRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/holds': {
+      id: '/holds'
+      path: '/holds'
+      fullPath: '/holds'
+      preLoaderRoute: typeof HoldsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/login': {
+      id: '/login'
+      path: '/login'
+      fullPath: '/login'
+      preLoaderRoute: typeof LoginRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/search': {
@@ -123,6 +178,8 @@ declare module '@tanstack/react-router' {
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   AboutRoute: AboutRoute,
+  HoldsRoute: HoldsRoute,
+  LoginRoute: LoginRoute,
   SearchRoute: SearchRoute,
   BooksBookIdRoute: BooksBookIdRoute,
   TagsTagIdRoute: TagsTagIdRoute,
