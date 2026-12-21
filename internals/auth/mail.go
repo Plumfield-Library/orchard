@@ -2,8 +2,9 @@ package auth
 
 import (
 	"fmt"
-	"library-catalog/internals/constants"
 	"log/slog"
+
+	"github.com/Plumfield-Library/orchard/internals/constants"
 
 	gomail "gopkg.in/mail.v2"
 )

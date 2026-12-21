@@ -1,10 +1,11 @@
 package api
 
 import (
-	"library-catalog/internals/auth"
-	"library-catalog/internals/constants"
-	"library-catalog/internals/db"
 	"net/http"
+
+	"github.com/Plumfield-Library/orchard/internals/auth"
+	"github.com/Plumfield-Library/orchard/internals/constants"
+	"github.com/Plumfield-Library/orchard/internals/db"
 
 	"github.com/go-chi/chi/v5"
 )

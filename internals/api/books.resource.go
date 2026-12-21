@@ -3,8 +3,9 @@ package api
 import (
 	"context"
 	"errors"
-	"library-catalog/internals/constants"
-	"library-catalog/internals/db"
+
+	"github.com/Plumfield-Library/orchard/internals/constants"
+	"github.com/Plumfield-Library/orchard/internals/db"
 )
 
 type BookRequest struct {

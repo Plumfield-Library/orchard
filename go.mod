@@ -1,4 +1,4 @@
-module library-catalog
+module github.com/Plumfield-Library/orchard
 
 go 1.26.11
 

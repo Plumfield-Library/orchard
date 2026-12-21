@@ -4,10 +4,11 @@ import (
 	"bytes"
 	"encoding/json"
 	"errors"
-	"library-catalog/internals/auth"
-	"library-catalog/internals/db"
 	"log/slog"
 	"net/http"
+
+	"github.com/Plumfield-Library/orchard/internals/auth"
+	"github.com/Plumfield-Library/orchard/internals/db"
 
 	"golang.org/x/sync/errgroup"
 )

@@ -5,11 +5,12 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
-	"library-catalog/internals/constants"
-	"library-catalog/internals/db"
 	"log/slog"
 	"net/http"
 	"time"
+
+	"github.com/Plumfield-Library/orchard/internals/constants"
+	"github.com/Plumfield-Library/orchard/internals/db"
 
 	"github.com/go-chi/chi/v5"
 )

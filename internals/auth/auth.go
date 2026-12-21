@@ -5,9 +5,10 @@ import (
 	"database/sql"
 	"errors"
 	"fmt"
-	"library-catalog/internals/constants"
-	"library-catalog/internals/db"
 	"time"
+
+	"github.com/Plumfield-Library/orchard/internals/constants"
+	"github.com/Plumfield-Library/orchard/internals/db"
 
 	"github.com/golang-jwt/jwt/v5"
 )

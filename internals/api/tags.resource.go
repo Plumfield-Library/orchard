@@ -2,7 +2,8 @@ package api
 
 import (
 	"context"
-	"library-catalog/internals/db"
+
+	"github.com/Plumfield-Library/orchard/internals/db"
 )
 
 type TagRequest struct {

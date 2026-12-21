@@ -13,8 +13,8 @@ import (
 	"context"
 	"log"
 
-	"library-catalog/internals/constants"
-	"library-catalog/internals/db"
+	"github.com/Plumfield-Library/orchard/internals/constants"
+	"github.com/Plumfield-Library/orchard/internals/db"
 
 	"github.com/xavidop/mamori"
 )

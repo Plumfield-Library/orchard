@@ -3,15 +3,16 @@ package main
 import (
 	"context"
 	"embed"
-	"library-catalog/internals/api"
-	"library-catalog/internals/auth"
-	"library-catalog/internals/constants"
-	"library-catalog/internals/db"
 	"log"
 	"log/slog"
 	"net/http"
 	"os"
 	"time"
+
+	"github.com/Plumfield-Library/orchard/internals/api"
+	"github.com/Plumfield-Library/orchard/internals/auth"
+	"github.com/Plumfield-Library/orchard/internals/constants"
+	"github.com/Plumfield-Library/orchard/internals/db"
 
 	"github.com/go-chi/chi/v5"
 	"github.com/go-chi/chi/v5/middleware"

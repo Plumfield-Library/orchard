@@ -5,7 +5,7 @@ import (
 	"log"
 	"os"
 
-	"library-catalog/internals/constants"
+	"github.com/Plumfield-Library/orchard/internals/constants"
 
 	"github.com/invopop/jsonschema"
 )
