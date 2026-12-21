@@ -1,3 +1,4 @@
+import { useNavigate } from "@tanstack/react-router";
 import { User } from "@/components/sidebar/user";
 import {
 	SidebarFooter,
@@ -9,6 +10,7 @@ import {
 import { QueryFetchMe } from "@/lib/queries";
 export const Footer = () => {
 	const { data: user, error, isPending } = QueryFetchMe();
+	const navigate = useNavigate();
 	return (
 		<SidebarFooter>
 			<SidebarMenu>
@@ -17,7 +19,15 @@ export const Footer = () => {
 				) : (
 					<SidebarMenuItem>
 						{!user || error ? (
-							<SidebarMenuButton>Login</SidebarMenuButton>
+							<SidebarMenuButton
+								onClick={() =>
+									navigate({
+										to: "/login",
+									})
+								}
+							>
+								Login
+							</SidebarMenuButton>
 						) : (
 							<User
 								email={user.email}
