@@ -18,7 +18,7 @@ var MagicLinkCookieName = "plumfield-magic-link"
 var SessionCookieDomain = "localhost"
 var configFile = "config.json"
 
-//go:generate go run library-catalog/cmd/gen
+//go:generate go run github.com/Plumfield-Library/orchard/cmd/gen
 type Config struct {
 	Schema string `json:"$schema,omitempty"`
 	// The name to give to the session cookie

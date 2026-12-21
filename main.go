@@ -22,50 +22,68 @@ import (
 	"github.com/xavidop/mamori"
 )
 
+//go:generate pnpm --dir frontend build
 //go:embed all:frontend/dist
 var content embed.FS
 
 func main() {
-	err := constants.Init()
-	if err != nil {
-		log.Fatalf("failed to load configuration: %v", err)
-	}
-
-	cfg, err := mamori.Load[constants.Secrets](context.Background())
-	if err != nil {
-		log.Fatalf("failed to load configuration: %v", err)
-	}
-	r := chi.NewRouter()
-	w := os.Stderr
-
-	// Set global logger with custom options
+	// Set global logger early so startup steps can emit structured logs.
 	slog.SetDefault(slog.New(
-		tint.NewTextHandler(w, &tint.Options{
+		tint.NewTextHandler(os.Stderr, &tint.Options{
 			Level:      slog.LevelDebug,
 			TimeFormat: time.DateTime,
 		}),
 	))
 
+	slog.Info("Starting server...")
+
+	slog.Info("Loading config", "file", "config.json")
+	if err := constants.Init(); err != nil {
+		log.Fatalf("failed to load configuration: %v", err)
+	}
+	slog.Info("Config loaded")
+
+	slog.Info("Loading secrets...")
+	cfg, err := mamori.Load[constants.Secrets](context.Background())
+	if err != nil {
+		log.Fatalf("failed to load secrets: %v", err)
+	}
+	slog.Info("Secrets loaded")
+
+	r := chi.NewRouter()
+
 	// ==== Middleware ====
 	r.Use(middleware.StripSlashes)
 
 	// ==== SPA handler ====
+	slog.Info("Initializing SPA handler...")
 	handler, err := spa.Handler(content, "frontend/dist", "index.html", true)
 	if err != nil {
 		log.Fatalf("failed to initialize SPA handler: %v", err)
 	}
-
 	r.Handle("/", handler)
+	slog.Info("SPA handler ready")
+
+	slog.Info("Initializing auth routes...")
 	r.Mount("/auth", auth.Router(cfg))
+
+	slog.Info("Initializing database...")
 	client := db.Init(cfg)
 	defer client.Close()
-	r.Mount("/api", api.Router(&client, cfg))
-	mcpServer := api.MCPHandler(&client)
+	slog.Info("Database ready")
 
+	slog.Info("Initializing API routes...")
+	r.Mount("/api", api.Router(&client, cfg))
+
+	slog.Info("Initializing MCP handler...")
+	mcpServer := api.MCPHandler(&client)
 	mcpHandler := mcp.NewStreamableHTTPHandler(
 		func(r *http.Request) *mcp.Server { return mcpServer }, nil,
 	)
 	r.Handle("/mcp", mcpHandler)
-	slog.Info("Starting server", "port", "8080")
-	http.ListenAndServe(":8080", r)
+
+	slog.Info("Server listening", "addr", ":8080")
+	if err := http.ListenAndServe(":8080", r); err != nil {
+		log.Fatalf("server failed: %v", err)
+	}
 }

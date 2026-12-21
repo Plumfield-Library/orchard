@@ -1,5 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/Plumfield-Library/orchard/internals/constants/config",
   "$ref": "#/$defs/Config",
   "$defs": {
     "Config": {
@@ -9,25 +10,20 @@
         },
         "session_cookie_name": {
           "type": "string",
-          "description": "The name to give to the session cookie",
           "default": "orchard-session"
         },
         "session_cookie_domain": {
-          "type": "string",
-          "description": "The website domain to set the Domain field of the session cookie to"
+          "type": "string"
         },
         "magic_link_cookie_name": {
           "type": "string",
-          "description": "The name of the session token for Magic Link login",
           "default": "orchard-magic-link"
         },
         "library_name": {
-          "type": "string",
-          "description": "The name of the library."
+          "type": "string"
         },
         "library_email": {
-          "type": "string",
-          "description": "The library's email"
+          "type": "string"
         }
       },
       "additionalProperties": false,

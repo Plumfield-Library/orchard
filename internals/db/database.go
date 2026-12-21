@@ -4,10 +4,10 @@ import (
 	"context"
 	"database/sql"
 	"log"
+	"log/slog"
+	"time"
 
 	"github.com/Plumfield-Library/orchard/internals/constants"
-
-	"time"
 
 	"github.com/uptrace/bun"
 	"github.com/uptrace/bun/dialect/sqlitedialect"
@@ -19,6 +19,7 @@ type DB struct {
 }
 
 func Init(cfg constants.Secrets) DB {
+	slog.Info("Opening database connection")
 	// 1. Create a database/sql connector for remote HTTP queries
 	connector := turso.NewConnector(cfg.TursoURL.Reveal(), cfg.TursoToken.Reveal())
 	sqldb := sql.OpenDB(connector)
@@ -27,21 +28,30 @@ func Init(cfg constants.Secrets) DB {
 	db := bun.NewDB(sqldb, sqlitedialect.New())
 
 	// 3. Verify the connection
+	slog.Info("Pinging database")
 	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
 	defer cancel()
 	if err := db.PingContext(ctx); err != nil {
 		sqldb.Close()
 		log.Fatalf("failed to connect to Turso: %v", err)
 	}
+	slog.Info("Database connection established")
 
-	// 4. Register models
+	// 4. Register models and ensure schema
+	slog.Info("Registering database models")
 	RegisterModels(db)
+
+	slog.Info("Ensuring database tables exist")
 	if err := CreateTables(context.Background(), db); err != nil {
-		log.Fatal(err)
+		log.Fatalf("failed to create tables: %v", err)
 	}
+
+	slog.Info("Ensuring FTS indexes exist")
 	if err := ensureFTS(context.Background(), db); err != nil {
-		log.Fatal(err)
+		log.Fatalf("failed to initialize FTS: %v", err)
 	}
+	slog.Info("Database initialization complete")
+
 	return DB{conn: db}
 }
 func (d *DB) Close() error {
