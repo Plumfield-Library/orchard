@@ -23,7 +23,7 @@ type TokenRequest struct {
 
 // GET
 // me Validates the current session cookie and returns the patron's profile. If the patron's credentials are have changed (ie, holds abilty is revoked), the handler will force a logout to refresh.
-func me(w http.ResponseWriter, r *http.Request, cfg constants.Secrets) {
+func me(w http.ResponseWriter, r *http.Request, cfg constants.Secrets, d *db.DB) {
 	slog.Info("New request", "method", r.Method, "url", r.URL.Path)
 	// 	if r.Method != "GET" {
 	// 		http.Error(w, "Only GET is allowed", http.StatusMethodNotAllowed)
@@ -33,10 +33,8 @@ func me(w http.ResponseWriter, r *http.Request, cfg constants.Secrets) {
 	var tokenStr string
 	err := parseCookie(r, &tokenStr)
 	if err == nil {
-		client := db.Init(cfg)
-		defer client.Close()
 
-		claims, err := ValidateToken(tokenStr, client, cfg)
+		claims, err := ValidateToken(tokenStr, d, cfg)
 		if err != nil {
 
 			if errors.Is(err, ErrPatronLackingPermissions) || errors.Is(err, db.ErrPatronDoesNotExist) {
@@ -183,7 +181,7 @@ type ctxKey int
 
 const claimsKey ctxKey = iota
 
-func AuthContext(client db.DB, cfg constants.Secrets) func(http.Handler) http.Handler {
+func AuthContext(client *db.DB, cfg constants.Secrets) func(http.Handler) http.Handler {
 	return func(next http.Handler) http.Handler {
 		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 			cookie, err := r.Cookie(constants.SessionCookieName)
@@ -215,10 +213,10 @@ func parseCookie(r *http.Request, target *string) error {
 	return err
 }
 
-func Router(cfg constants.Secrets) *chi.Mux {
+func Router(cfg constants.Secrets, d *db.DB) *chi.Mux {
 	authRouter := chi.NewRouter()
 	authRouter.Get("/me", func(w http.ResponseWriter, r *http.Request) {
-		me(w, r, cfg)
+		me(w, r, cfg, d)
 	})
 	authRouter.Post("/logout", logOut)
 

@@ -5,8 +5,8 @@ import (
 )
 
 type Secrets struct {
-	JWTtoken      secret.String `source:"dotenv://.env#JWT_TOKEN"`
-	TursoToken    secret.String `source:"dotenv://.env#TURSO_TOKEN"`
-	TursoURL      secret.String `source:"dotenv://.env#TURSO_URL"`
-	GmailPassword secret.String `source:"dotenv://.env#GMAIL_PASSWORD"`
+	JWTtoken      secret.String `source:"env:JWT_TOKEN"`
+	TursoToken    secret.String `source:"env:TURSO_TOKEN"`
+	TursoURL      secret.String `source:"env:TURSO_URL"`
+	GmailPassword secret.String `source:"env:GMAIL_PASSWORD"`
 }

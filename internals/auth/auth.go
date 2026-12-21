@@ -148,7 +148,7 @@ func IssueMagicLinkToken(email string, cfg constants.Secrets) (string, error) {
 
 // TODO: add UpdateCookie function to update sessions when a patron's auth level changes.
 
-func ValidateToken(token string, db db.DB, cfg constants.Secrets) (*CustomClaims, error) {
+func ValidateToken(token string, db *db.DB, cfg constants.Secrets) (*CustomClaims, error) {
 	claims, err := ValidateTokenString(token, cfg.JWTtoken.RevealBytes())
 	if err != nil {
 		return nil, fmt.Errorf("%w: %w", ErrUnableToVerifyToken, err)

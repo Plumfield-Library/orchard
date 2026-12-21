@@ -13,7 +13,7 @@ vite:
 story:
 	cd frontend/ && pnpm storybook
 serve:
-	go run main.go
+	set -a; source .env; set +a && go run main.go
 
 typegen:
 	tygo generate

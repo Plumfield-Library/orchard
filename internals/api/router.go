@@ -12,7 +12,7 @@ import (
 
 func Router(client *db.DB, cfg constants.Secrets) *chi.Mux {
 	apiRouter := chi.NewRouter()
-	apiRouter.Use(auth.AuthContext(*client, cfg))
+	apiRouter.Use(auth.AuthContext(client, cfg))
 	apiRouter.Post("/public", func(w http.ResponseWriter, r *http.Request) {
 		apiHandler(w, r, client)
 	})

@@ -64,13 +64,13 @@ func main() {
 	r.Handle("/", handler)
 	slog.Info("SPA handler ready")
 
-	slog.Info("Initializing auth routes...")
-	r.Mount("/auth", auth.Router(cfg))
-
 	slog.Info("Initializing database...")
 	client := db.Init(cfg)
 	defer client.Close()
 	slog.Info("Database ready")
+
+	slog.Info("Initializing auth routes...")
+	r.Mount("/auth", auth.Router(cfg, &client))
 
 	slog.Info("Initializing API routes...")
 	r.Mount("/api", api.Router(&client, cfg))
