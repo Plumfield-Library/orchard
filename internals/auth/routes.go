@@ -96,10 +96,8 @@ func requestToken(w http.ResponseWriter, r *http.Request, cfg constants.Secrets)
 		http.Error(w, "An unexpected error occurred", http.StatusInternalServerError)
 		return
 	}
-	query := fmt.Sprintf("?token=%s", token)
-
-	// TODO replace with email flow
-	slog.Info(query)
+	url := fmt.Sprintf("http://localhost:5173/auth/magic-link/verify?token=%s", token)
+	go SendMagicLink(user.Email, url, cfg)
 
 	w.WriteHeader(http.StatusOK)
 

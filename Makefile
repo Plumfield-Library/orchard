@@ -6,6 +6,7 @@ schema:
 	perl -pe 's/(?<!NOT)(?<!DEFAULT) NULL\b//g' $(SCHEMA_SRC) > $(SCHEMA_OUT)
 build:
 	cd frontend && pnpm build
+	go generate ./...
 	go build
 vite:
 	cd frontend/ && pnpm dev

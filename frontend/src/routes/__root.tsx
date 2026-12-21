@@ -39,7 +39,7 @@ function RootComponent() {
 										<SidebarHeader>
 											<div className="flex gap-2 items-center">
 												<BookBookmark />
-												<span className="text-lg">Plumfield Library</span>
+												<span className="text-lg">{__APP_NAME__}</span>
 											</div>
 										</SidebarHeader>
 										<SidebarContent>

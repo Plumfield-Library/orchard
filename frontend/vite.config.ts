@@ -1,4 +1,5 @@
 /// <reference types="vitest/config" />
+/// <reference types="./src/globals.d.ts"/>
 import path, { resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { storybookTest } from "@storybook/addon-vitest/vitest-plugin";
@@ -6,9 +7,18 @@ import tailwindcss from "@tailwindcss/vite";
 import { tanstackRouter } from "@tanstack/router-plugin/vite";
 import react from "@vitejs/plugin-react";
 import { playwright } from "@vitest/browser-playwright";
-import { defineConfig } from "vite";
+import { defineConfig, type Plugin } from "vite";
+import config from "../config.json" with { type: "json" };
 
 const dirname = path.dirname(fileURLToPath(import.meta.url));
+
+const branding = (): Plugin => ({
+	name: "branding",
+	transformIndexHtml: (html) => ({
+		html: html.replaceAll("%APP_NAME%", config.library_name),
+		tags: [],
+	}),
+});
 
 // More info at: https://storybook.js.org/docs/next/writing-tests/integrations/vitest-addon
 export default defineConfig({
@@ -19,6 +29,7 @@ export default defineConfig({
 		}),
 		react(),
 		tailwindcss(),
+		branding(),
 	],
 	server: {
 		proxy: {
@@ -30,6 +41,9 @@ export default defineConfig({
 		alias: {
 			"@": resolve(import.meta.dirname, "./src"),
 		},
+	},
+	define: {
+		__APP_NAME__: JSON.stringify(config.library_name),
 	},
 	test: {
 		projects: [

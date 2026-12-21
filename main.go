@@ -25,6 +25,10 @@ import (
 var content embed.FS
 
 func main() {
+	err := constants.Init()
+	if err != nil {
+		log.Fatalf("failed to load configuration: %v", err)
+	}
 
 	cfg, err := mamori.Load[constants.Secrets](context.Background())
 	if err != nil {
