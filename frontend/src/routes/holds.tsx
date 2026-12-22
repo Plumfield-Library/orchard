@@ -105,7 +105,7 @@ function RouteComponent() {
 									{h.book?.title}{" "}
 									<Badge>
 										{
-											collections?.collection_response?.list.filter(
+											collections?.collection_response?.list?.filter(
 												(c) => c.id == h.book?.collection,
 											)[0].name
 										}

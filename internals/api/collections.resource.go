@@ -10,7 +10,7 @@ type CollectionRequest struct {
 	List bool `json:"list"` // simple, room for expansion
 }
 type CollectionResourceResponse struct {
-	List []db.Collection `json:"list"`
+	List []db.Collection `json:"list,omitempty"`
 }
 
 func handleCollectionRequest(r *CollectionRequest, d *db.DB, ctx context.Context) (*CollectionResourceResponse, error) {

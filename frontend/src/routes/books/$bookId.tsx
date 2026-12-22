@@ -71,7 +71,7 @@ function BookPage() {
 		// TODO: Refactor to use real error state
 		return <p>{error.message}</p>;
 	}
-	const collection = collections?.collection_response?.list.filter(
+	const collection = collections?.collection_response?.list?.filter(
 		(c) => c.id === book.book_response?.book?.collection,
 	)[0];
 	const tags = book.book_response?.book?.bun_tags ?? [];

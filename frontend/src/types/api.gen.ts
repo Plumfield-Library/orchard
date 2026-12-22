@@ -24,7 +24,7 @@ export const collectionRequestSchema = z.object({
 });
 
 export const collectionResourceResponseSchema = z.object({
-    list: z.array(collectionSchema)
+    list: z.array(collectionSchema).optional()
 });
 
 export const holdsRequestSchema = z.object({
