@@ -3,3 +3,15 @@ packages: []
 allowBuilds:
   esbuild: true
   msw: false
+
+permissions:
+  '@tanstack/devtools-vite':
+    skills: true
+  '@tanstack/react-router':
+    skills: [router-query, migrate-from-react-router, react-router]
+  '@tanstack/router-plugin':
+    skills: true
+
+skills:
+  dirs:
+    - .agent/skills

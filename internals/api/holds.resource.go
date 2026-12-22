@@ -11,17 +11,18 @@ import (
 type HoldsRequest struct {
 	Patron  int64                 `json:"-" tstype:"-"`
 	Book    int64                 `json:"book_id,omitempty"`
+	Hold    int64                 `json:"hold_id,omitempty"`
 	Filters *db.FetchHoldsFilters `json:"filters"`
 	Type    string                `json:"type"`
 }
 type HoldsResonse struct {
-	Holds  []db.Hold `json:"holds"`
+	Holds  []db.Hold `json:"holds,omitempty"`
 	HoldId int64     `json:"hold_id"`
 }
 
 var ErrInvalidType = errors.New("invalid type")
 var ErrMissingFilters = errors.New("missing filters")
-var options = []string{"fetch", "create"}
+var options = []string{"fetch", "create", "release"}
 
 func handleHoldRequest(r HoldsRequest, d *db.DB, ctx context.Context) (*HoldsResonse, error) {
 	if !slices.Contains(options, r.Type) {
@@ -51,6 +52,9 @@ func handleHoldRequest(r HoldsRequest, d *db.DB, ctx context.Context) (*HoldsRes
 			Book:   r.Book,
 		})
 		return &HoldsResonse{HoldId: holdId}, err
+	case "release":
+		err := d.ReleaseHold(ctx, r.Hold)
+		return &HoldsResonse{}, err
 	default:
 		return &HoldsResonse{}, nil
 	}

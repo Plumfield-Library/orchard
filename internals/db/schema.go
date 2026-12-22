@@ -175,13 +175,14 @@ type Checkout struct {
 type Hold struct {
 	bun.BaseModel `bun:"table:holds,alias:h" json:"-"`
 
-	ID          int64      `bun:"id,pk,autoincrement" json:"id"`
-	PlacedAt    time.Time  `bun:"placed_at,notnull" json:"placed_at"`
-	ExpiresAt   time.Time  `bun:"expires_at,notnull" json:"expires_at"`
-	PatronID    int64      `bun:"patron_id,notnull" json:"patron_id"`
-	BookID      int64      `bun:"book_id,notnull" json:"book_id"`
-	ClosedAt    *time.Time `bun:"closed_at" json:"closed_at,omitempty"`
-	CloseReason *string    `bun:"close_reason" json:"close_reason,omitempty"`
+	ID        int64      `bun:"id,pk,autoincrement" json:"id"`
+	PlacedAt  time.Time  `bun:"placed_at,notnull" json:"placed_at"`
+	ExpiresAt time.Time  `bun:"expires_at,notnull" json:"expires_at"`
+	PatronID  int64      `bun:"patron_id,notnull" json:"patron_id"`
+	BookID    int64      `bun:"book_id,notnull" json:"book_id"`
+	ClosedAt  *time.Time `bun:"closed_at" json:"closed_at,omitempty"`
+	// rational for the hold being closed. can be 'expired', 'relased', or 'fufilled'
+	CloseReason *string `bun:"close_reason" json:"close_reason,omitempty"`
 
 	Patron *Patron `bun:"rel:belongs-to,join:patron_id=id" json:"bun_patron,omitempty" tstype:"-"`
 	Book   *Book   `bun:"rel:belongs-to,join:book_id=id" json:"book,omitempty"`

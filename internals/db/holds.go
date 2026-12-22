@@ -39,9 +39,9 @@ func (d *DB) FetchHoldsForPatron(ctx context.Context, options FetchHoldsOptions)
 	if f.Active && f.Expired {
 		// No expires_at filter needed
 	} else if f.Active {
-		q = q.Where("expires_at > ?", now)
+		q = q.Where("expires_at > ?", now).Where("closed_at IS NULL")
 	} else if f.Expired {
-		q = q.Where("expires_at <= ?", now)
+		q = q.Where("expires_at <= ?", now).Where("closed_at IS NULL")
 	}
 
 	q.Relation("Book")
@@ -104,5 +104,14 @@ func (d *DB) CreateHold(ctx context.Context, options CreateHoldOptions) (int64, 
 		return 0, err
 	}
 	return hold.ID, nil
+
+}
+
+func (d *DB) ReleaseHold(ctx context.Context, hold int64) error {
+	_, err := d.conn.NewUpdate().Model((*Hold)(nil)).
+		Set("closed_at = ?", time.Now().UTC()).
+		Set("close_reason = ?", "released").
+		Where("id = ?", hold).Exec(ctx)
+	return err
 
 }

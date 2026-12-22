@@ -29,12 +29,13 @@ export const collectionResourceResponseSchema = z.object({
 
 export const holdsRequestSchema = z.object({
     book_id: z.number().optional(),
+    hold_id: z.number().optional(),
     filters: fetchHoldsFiltersSchema.optional(),
     type: z.string()
 });
 
 export const holdsResonseSchema = z.object({
-    holds: z.array(holdSchema),
+    holds: z.array(holdSchema).optional(),
     hold_id: z.number()
 });
 

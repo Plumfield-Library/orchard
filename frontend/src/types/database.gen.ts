@@ -129,5 +129,7 @@ export const holdSchema = z.object({
     expires_at: z.string(),
     patron_id: z.number(),
     book_id: z.number(),
+    closed_at: z.string().optional(),
+    close_reason: z.string().optional(),
     book: bookSchema.optional()
 });

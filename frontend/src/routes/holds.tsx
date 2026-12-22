@@ -8,6 +8,7 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { Field, FieldGroup } from "@/components/ui/field";
 import {
 	Item,
+	ItemActions,
 	ItemContent,
 	ItemDescription,
 	ItemMedia,
@@ -20,6 +21,7 @@ import {
 	QueryHolds,
 	queryClient,
 } from "@/lib/queries";
+import type { Request } from "@/types/inferred-api.gen";
 
 export const Route = createFileRoute("/holds")({
 	component: RouteComponent,
@@ -42,6 +44,24 @@ function RouteComponent() {
 		active,
 		expired,
 	);
+	async function release(hold: number) {
+		const req: Request = {
+			hold: {
+				type: "release",
+				hold_id: hold,
+			},
+		};
+		await fetch("/api/public", {
+			method: "POST",
+			credentials: "include",
+			body: JSON.stringify(req),
+		}).then(() =>
+			queryClient.invalidateQueries({
+				queryKey: ["holds"],
+				refetchType: "all",
+			}),
+		);
+	}
 	const navigate = useNavigate();
 	if (!user && !isLoading) {
 		navigate({
@@ -95,6 +115,9 @@ function RouteComponent() {
 									Expires on {parseDate(h.expires_at)[0]}
 								</ItemDescription>
 							</ItemContent>
+							<ItemActions>
+								<Button onClick={async () => release(h.id)}>Release</Button>
+							</ItemActions>
 						</Item>
 					))
 				) : (
