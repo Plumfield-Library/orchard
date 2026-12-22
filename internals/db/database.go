@@ -3,6 +3,7 @@ package db
 import (
 	"context"
 	"database/sql"
+	"errors"
 	"log"
 	"log/slog"
 	"time"
@@ -57,3 +58,5 @@ func Init(cfg constants.Secrets) DB {
 func (d *DB) Close() error {
 	return d.conn.Close()
 }
+
+var ErrForeignKeyViolation = errors.New("foreign key constraint fail")

@@ -31,10 +31,12 @@ type Config struct {
 	LibraryName string `json:"library_name"`
 	// The library's email
 	LibraryEmail string `json:"library_email"`
+	// The duration of a hold
+	HoldDuration int64 `json:"hold_duration"`
 }
 
-func Load() (*Config, error) {
-	raw, err := os.ReadFile(configFile)
+func Load(path string) (*Config, error) {
+	raw, err := os.ReadFile(path)
 	if err != nil {
 		return nil, fmt.Errorf("read config: %w", err)
 	}
@@ -47,10 +49,10 @@ func Load() (*Config, error) {
 	}
 	return &cfg, nil
 }
-func Init() error {
+func Init(path string) error {
 	var err error
 	once.Do(func() {
-		current, err = Load()
+		current, err = Load(path)
 	})
 	return err
 }

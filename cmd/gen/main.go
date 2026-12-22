@@ -13,7 +13,7 @@ import (
 func main() {
 	r := &jsonschema.Reflector{}
 	// go generate runs from internal/config, so "./" is that package
-	if err := r.AddGoComments("library-catalog/internals/constants", "./"); err != nil {
+	if err := r.AddGoComments("Plumfield-Library/orchard/internals/constants", "./"); err != nil {
 		log.Fatal(err)
 	}
 	b, err := json.MarshalIndent(r.Reflect(&constants.Config{}), "", "  ")

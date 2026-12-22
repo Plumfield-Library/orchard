@@ -1,0 +1,9 @@
+{
+  "$schema": "config.schema.json",
+  "library_email": "plumfieldlivinglibrary@gmail.com",
+  "library_name": "Test Library",
+  "magic_link_cookie_name": "orchard-magic-link",
+  "session_cookie_domain": "localhost",
+  "session_cookie_name": "orchard-session",
+  "hold_duration": 14
+}

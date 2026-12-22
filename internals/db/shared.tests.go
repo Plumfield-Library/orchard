@@ -76,6 +76,9 @@ func wipeDB(t *testing.T, db *DB) {
 
 func newTestDB(t *testing.T) DB {
 	t.Helper()
+	if err := constants.Init("../../config.test.json"); err != nil {
+		t.Fatalf("init: load config: %v", err)
+	}
 	dbOld := Init(secrets())
 	wipeDB(t, &dbOld) // create a conn and then wipe
 	db := Init(secrets())

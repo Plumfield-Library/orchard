@@ -24,6 +24,9 @@
         },
         "library_email": {
           "type": "string"
+        },
+        "hold_duration": {
+          "type": "integer"
         }
       },
       "additionalProperties": false,
@@ -33,7 +36,8 @@
         "session_cookie_domain",
         "magic_link_cookie_name",
         "library_name",
-        "library_email"
+        "library_email",
+        "hold_duration"
       ]
     }
   }

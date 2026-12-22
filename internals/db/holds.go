@@ -4,7 +4,10 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"strings"
 	"time"
+
+	"github.com/Plumfield-Library/orchard/internals/constants"
 )
 
 type FetchHoldsOptions struct {
@@ -18,6 +21,7 @@ type FetchHoldsFilters struct {
 
 var ErrMissingPatronID = errors.New("missing patron id")
 var ErrUnableToFetchHolds = errors.New("unable to fetch holds")
+var ErrMissingBookId = errors.New("missing book id")
 
 func (d *DB) FetchHoldsForPatron(ctx context.Context, options FetchHoldsOptions) ([]Hold, error) {
 	if options.Patron == 0 {
@@ -44,5 +48,33 @@ func (d *DB) FetchHoldsForPatron(ctx context.Context, options FetchHoldsOptions)
 		return nil, fmt.Errorf("%w: %w", ErrUnableToFetchHolds, err)
 	}
 	return holds, nil
+
+}
+
+type CreateHoldOptions struct {
+	Patron int64 `json:"patron_id"`
+	Book   int64 `json:"book_id"`
+}
+
+func (d *DB) CreateHold(ctx context.Context, options CreateHoldOptions) (int64, error) {
+	if options.Patron == 0 {
+		return 0, ErrMissingPatronID
+	}
+	if options.Book == 0 {
+		return 0, ErrMissingBookId
+	}
+	var hold = Hold{
+		BookID:    options.Book,
+		PatronID:  options.Patron,
+		PlacedAt:  time.Now(),
+		ExpiresAt: time.Now().Add(time.Duration(constants.Get().HoldDuration) * 24 * time.Hour),
+	}
+	if _, err := d.conn.NewInsert().Model(&hold).Exec(ctx); err != nil {
+		if strings.Contains(err.Error(), "FOREIGN KEY constraint failed") {
+			return 0, ErrForeignKeyViolation
+		}
+		return 0, err
+	}
+	return hold.ID, nil
 
 }

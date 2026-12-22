@@ -38,7 +38,7 @@ func main() {
 	slog.Info("Starting server...")
 
 	slog.Info("Loading config", "file", "config.json")
-	if err := constants.Init(); err != nil {
+	if err := constants.Init("config.json"); err != nil {
 		log.Fatalf("failed to load configuration: %v", err)
 	}
 	slog.Info("Config loaded")

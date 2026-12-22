@@ -69,3 +69,55 @@ func TestFetchHoldsForPatron(t *testing.T) {
 
 	}
 }
+
+func TestCreateHold(t *testing.T) {
+	tests := []struct {
+		name    string // description of this test case
+		options CreateHoldOptions
+		id      int64
+		err     error
+	}{
+		{
+			name: "create single hold for existing patron",
+			options: CreateHoldOptions{
+				Patron: 1,
+				Book:   1,
+			},
+			id:  3,
+			err: nil,
+		},
+		{
+			name: "create single hold for missing patron",
+			options: CreateHoldOptions{
+				Patron: 999,
+				Book:   1,
+			},
+			id:  0,
+			err: ErrForeignKeyViolation,
+		},
+		{
+			name: "create single hold for missing book",
+			options: CreateHoldOptions{
+				Patron: 1,
+				Book:   999,
+			},
+			id:  0,
+			err: ErrForeignKeyViolation,
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			db := newTestDB(t)
+			id, err := db.CreateHold(t.Context(), tt.options)
+			if id != tt.id {
+				t.Logf("invalid id. expected %v. got %v", tt.id, id)
+				t.Fail()
+			}
+			if err != tt.err {
+				t.Logf("invalid error. expected %v. got %v", tt.err, err)
+				t.Fail()
+			}
+		})
+	}
+}
