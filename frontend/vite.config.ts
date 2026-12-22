@@ -1,6 +1,7 @@
 /// <reference types="./src/globals.d.ts"/>
 import { resolve } from "node:path";
 import tailwindcss from "@tailwindcss/vite";
+import { devtools } from "@tanstack/devtools-vite";
 import { tanstackRouter } from "@tanstack/router-plugin/vite";
 import react from "@vitejs/plugin-react";
 import { defineConfig, type Plugin } from "vite";
@@ -16,6 +17,7 @@ const branding = (): Plugin => ({
 
 export default defineConfig({
 	plugins: [
+		devtools(),
 		tanstackRouter({
 			target: "react",
 			autoCodeSplitting: true,

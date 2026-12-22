@@ -8,7 +8,7 @@ import { ThemeProvider } from "@/components/theme-provider.tsx";
 import { routeTree } from "./routeTree.gen";
 
 // Create a new router instance
-const router = createRouter({ routeTree });
+const router = createRouter({ routeTree, basepath: import.meta.env.BASE_URL });
 
 declare module "@tanstack/react-router" {
 	interface Register {

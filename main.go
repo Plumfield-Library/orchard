@@ -24,7 +24,11 @@ import (
 
 //go:generate pnpm --dir frontend build
 //go:embed all:frontend/dist
-var content embed.FS
+var frontend embed.FS
+
+//go:generate pnpm --dir admin build
+//go:embed all:admin/dist
+var admin embed.FS
 
 func main() {
 	// Set global logger early so startup steps can emit structured logs.
@@ -57,12 +61,14 @@ func main() {
 
 	// ==== SPA handler ====
 	slog.Info("Initializing SPA handler...")
-	handler, err := spa.Handler(content, "frontend/dist", "index.html", true)
+	frontendHandler, err := spa.Handler(frontend, "frontend/dist", "index.html", true)
 	if err != nil {
-		log.Fatalf("failed to initialize SPA handler: %v", err)
+		log.Fatalf("failed to initialize frontend SPA handler: %v", err)
 	}
-	r.Handle("/", handler)
-	slog.Info("SPA handler ready")
+	adminHandler, err := spa.Handler(admin, "admin/dist", "index.html", true)
+	if err != nil {
+		log.Fatalf("failed to initialize admin SPA handler: %v", err)
+	}
 
 	slog.Info("Initializing database...")
 	client := db.Init(cfg)
@@ -81,6 +87,11 @@ func main() {
 		func(r *http.Request) *mcp.Server { return mcpServer }, nil,
 	)
 	r.Handle("/mcp", mcpHandler)
+	r.Mount("/", frontendHandler)
+	adminFS := http.StripPrefix("/admin", adminHandler)
+	r.Handle("/admin", adminFS)
+	r.Handle("/admin/*", adminFS)
+	slog.Info("SPA handlers ready")
 
 	slog.Info("Server listening", "addr", ":8080")
 	if err := http.ListenAndServe(":8080", r); err != nil {

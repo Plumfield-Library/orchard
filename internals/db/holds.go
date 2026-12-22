@@ -35,13 +35,13 @@ func (d *DB) FetchHoldsForPatron(ctx context.Context, options FetchHoldsOptions)
 	var holds []Hold
 
 	now := time.Now().UTC()
-	q := d.conn.NewSelect().Model(&holds).Where("patron_id = ?", options.Patron)
+	q := d.conn.NewSelect().Model(&holds).Where("patron_id = ?", options.Patron).Where("closed_at IS NULL")
 	if f.Active && f.Expired {
 		// No expires_at filter needed
 	} else if f.Active {
-		q = q.Where("expires_at > ?", now).Where("closed_at IS NULL")
+		q = q.Where("expires_at > ?", now)
 	} else if f.Expired {
-		q = q.Where("expires_at <= ?", now).Where("closed_at IS NULL")
+		q = q.Where("expires_at <= ?", now)
 	}
 
 	q.Relation("Book")

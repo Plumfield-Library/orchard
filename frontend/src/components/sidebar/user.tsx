@@ -17,6 +17,7 @@ export function User({ name, email }: { name: string; email: string }) {
 	return (
 		<DropdownMenu>
 			<DropdownMenuTrigger
+				nativeButton={false}
 				render={
 					<div className="transition-colors flex p-2 rounded-lg gap-2 items-center hover:bg-sidebar-accent hover:text-sidebar-accent-foreground">
 						<Avatar>

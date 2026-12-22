@@ -19,6 +19,7 @@ export const BookListCard = ({ book }: { book: Book }) => {
 	)[0];
 	return (
 		<Item
+			key={book.id}
 			variant="outline"
 			render={
 				<Link to={"/books/$bookId"} params={{ bookId: String(book.id) }}>

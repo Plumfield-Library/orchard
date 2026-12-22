@@ -14,6 +14,8 @@ story:
 	cd frontend/ && pnpm storybook
 serve:
 	set -a; source .env; set +a && go run main.go
+preview:
+	set -a; source .env; set +a && ./orchard
 
 typegen:
 	tygo generate
