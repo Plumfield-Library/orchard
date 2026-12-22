@@ -76,12 +76,13 @@ func TestCreateHold(t *testing.T) {
 		options CreateHoldOptions
 		id      int64
 		err     error
+		runs    int
 	}{
 		{
 			name: "create single hold for existing patron",
 			options: CreateHoldOptions{
 				Patron: 1,
-				Book:   1,
+				Book:   3,
 			},
 			id:  3,
 			err: nil,
@@ -119,5 +120,26 @@ func TestCreateHold(t *testing.T) {
 				t.Fail()
 			}
 		})
+	}
+}
+
+func TestDuplicateHolds(t *testing.T) {
+	db := newTestDB(t)
+	if _, err := db.CreateHold(t.Context(), CreateHoldOptions{
+		Patron: 1,
+		Book:   3,
+	}); err != nil {
+		t.Fatalf("errored out early. error: %v", err)
+	}
+	if _, err := db.CreateHold(t.Context(), CreateHoldOptions{
+		Patron: 1,
+		Book:   3,
+	}); err != nil {
+		if !errors.Is(err, ErrDuplicateEntry) {
+			t.Fatalf("invalid error. expected %v. got %v", ErrDuplicateEntry, err)
+		}
+		return
+	} else {
+		t.Fatalf("failed to error out on duplicate submission")
 	}
 }

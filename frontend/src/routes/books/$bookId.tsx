@@ -4,8 +4,9 @@ import { BookTag } from "@/components/BookTagButton";
 import { Loading } from "@/components/Loading";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { toast } from "@/components/ui/toast";
 import { QueryFetchAllCollections, QueryFetchMe } from "@/lib/queries";
-import { parseAuthors } from "@/lib/utils";
+import { parseAuthors, placeHold } from "@/lib/utils";
 import { responseSchema } from "@/types/api.gen";
 import type { Request } from "@/types/inferred-api.gen";
 export const Route = createFileRoute("/books/$bookId")({
@@ -42,8 +43,28 @@ function BookPage() {
 			}),
 		staleTime: 5 * 60 * 1000,
 	});
+
+	async function PlaceHold() {
+		const { status, code } = await placeHold(bookId);
+		if (status) {
+			toast.add({
+				title: "Success!",
+			});
+		} else {
+			if (code === 409) {
+				toast.add({
+					type: "error",
+					title: "You already have this book on hold!",
+				});
+			} else {
+				toast.add({
+					type: "error",
+					title: "Unable to place hold on book",
+				});
+			}
+		}
+	}
 	if (isPending) {
-		// TODO: Refactor to use a <Skeleton/> or something
 		return <Loading />;
 	}
 	if (error != null) {
@@ -62,7 +83,7 @@ function BookPage() {
 					<h1 className="mt-0">{book.book_response?.book?.title}</h1>
 					{collection ? <Badge>{collection.name}</Badge> : ""}
 				</div>
-				{user ? <Button>Place Hold</Button> : ""}
+				{user ? <Button onClick={PlaceHold}>Place Hold</Button> : ""}
 			</div>
 
 			<div>

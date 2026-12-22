@@ -2,18 +2,19 @@ type_mappings:
   time.Time: "string /* RFC3339 */"
 
 packages:
-  - path: "library-catalog/internals/db"
+  - path: "github.com/Plumfield-Library/orchard/internals/db"
     output_path: "./tmp/tygo/database.out.ts"
     exclude_files:
       - "database.go"
       - "books.go"
       - "join_tables.go"
-  - path: "library-catalog/internals/api"
+  - path: "github.com/Plumfield-Library/orchard/internals/api"
     output_path: "./tmp/tygo/api.out.ts"
     frontmatter: |
-      import type { Book, Hold, FetchHoldsFilters,FetchHoldsOptions} from "./database.out";
+      import type { Book, Hold, FetchHoldsFilters,FetchHoldsOptions, Collection} from "./database.out";
     type_mappings:
       db.Book: "Book"
       db.Hold: "Hold"
+      db.Collection: "Collection"
       db.FetchHoldsFilters: "FetchHoldsFilters"
       db.FetchHoldsOptions: "FetchHoldsOptions"

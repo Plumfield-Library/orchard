@@ -16,7 +16,7 @@ import {
 	SidebarProvider,
 	SidebarTrigger,
 } from "@/components/ui/sidebar";
-import { ToastProvider } from "@/components/ui/toast";
+import { Toaster, ToastProvider } from "@/components/ui/toast";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { FilterStateProvider } from "@/lib/filterContext";
 import { queryClient } from "@/lib/queries";
@@ -67,6 +67,7 @@ function RootComponent() {
 									</SidebarInset>
 								</SidebarProvider>
 							</TooltipProvider>
+							<Toaster />
 						</ToastProvider>
 					</div>
 				</QueryClientProvider>

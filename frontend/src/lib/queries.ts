@@ -50,6 +50,7 @@ async function fetchCollections() {
 async function fetchHoldsForPatron(active: boolean, expired: boolean) {
 	const request: Request = {
 		hold: {
+			type: "fetch",
 			filters: {
 				active,
 				expired,

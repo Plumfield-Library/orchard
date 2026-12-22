@@ -13,7 +13,7 @@ import (
 	"golang.org/x/sync/errgroup"
 )
 
-func apiHandler(w http.ResponseWriter, r *http.Request, db *db.DB) {
+func apiHandler(w http.ResponseWriter, r *http.Request, d *db.DB) {
 	slog.Info("New request", "method", r.Method, "url", r.URL.Path)
 	var req Request
 	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
@@ -25,19 +25,19 @@ func apiHandler(w http.ResponseWriter, r *http.Request, db *db.DB) {
 	g, ctx := errgroup.WithContext(r.Context())
 	if req.Book != nil {
 		g.Go(func() (err error) {
-			resp.Book, err = handleBookRequest(req.Book, db, ctx)
+			resp.Book, err = handleBookRequest(req.Book, d, ctx)
 			return
 		})
 	}
 	if req.Collection != nil {
 		g.Go(func() (err error) {
-			resp.Collection, err = handleCollectionRequest(req.Collection, db, ctx)
+			resp.Collection, err = handleCollectionRequest(req.Collection, d, ctx)
 			return
 		})
 	}
 	if req.Tag != nil {
 		g.Go(func() (err error) {
-			resp.Tag, err = handleTagRequest(req.Tag, db, ctx)
+			resp.Tag, err = handleTagRequest(req.Tag, d, ctx)
 			return
 		})
 	}
@@ -47,12 +47,9 @@ func apiHandler(w http.ResponseWriter, r *http.Request, db *db.DB) {
 			if !ok {
 				return ErrUnauthorized
 			}
-			r := HoldsRequest{
-				Filters: req.Hold.Filters,
-				Patron:  patron.Patron.ID,
-			}
-
-			resp.Hold, err = handleHoldRequest(r, db, ctx)
+			r := req.Hold
+			r.Patron = patron.Patron.ID
+			resp.Hold, err = handleHoldRequest(*r, d, ctx)
 			return
 		})
 	}
@@ -67,6 +64,10 @@ func apiHandler(w http.ResponseWriter, r *http.Request, db *db.DB) {
 		}
 		if errors.Is(err, ErrNotImplemented) {
 			http.Error(w, err.Error(), http.StatusNotImplemented)
+			return
+		}
+		if errors.Is(err, db.ErrDuplicateEntry) {
+			http.Error(w, err.Error(), http.StatusConflict)
 			return
 		}
 		http.Error(w, err.Error(), http.StatusInternalServerError)

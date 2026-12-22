@@ -22,6 +22,7 @@ type FetchHoldsFilters struct {
 var ErrMissingPatronID = errors.New("missing patron id")
 var ErrUnableToFetchHolds = errors.New("unable to fetch holds")
 var ErrMissingBookId = errors.New("missing book id")
+var ErrDuplicateEntry = errors.New("duplicate entry")
 
 func (d *DB) FetchHoldsForPatron(ctx context.Context, options FetchHoldsOptions) ([]Hold, error) {
 	if options.Patron == 0 {
@@ -69,10 +70,37 @@ func (d *DB) CreateHold(ctx context.Context, options CreateHoldOptions) (int64, 
 		PlacedAt:  time.Now(),
 		ExpiresAt: time.Now().Add(time.Duration(constants.Get().HoldDuration) * 24 * time.Hour),
 	}
-	if _, err := d.conn.NewInsert().Model(&hold).Exec(ctx); err != nil {
+	tx, err := d.conn.BeginTx(ctx, nil)
+	if err != nil {
+		return 0, err
+	}
+	defer tx.Rollback()
+	if _, err := tx.NewUpdate().Model((*Hold)(nil)).
+		Set("closed_at = expires_at").
+		Set("close_reason = ?", "expired").
+		Where("patron_id = ? AND book_id = ?", hold.PatronID, hold.BookID).
+		Where("closed_at IS NULL AND expires_at <= ?", time.Now().UTC()).
+		Exec(ctx); err != nil {
+		return 0, err
+	}
+
+	res, err := tx.NewInsert().Model(&hold).
+		On("CONFLICT (patron_id, book_id) WHERE closed_at IS NULL DO NOTHING").
+		Returning("id").
+		Exec(ctx)
+	if err != nil {
 		if strings.Contains(err.Error(), "FOREIGN KEY constraint failed") {
 			return 0, ErrForeignKeyViolation
 		}
+		return 0, err
+	}
+	n, err := res.RowsAffected()
+
+	if n == 0 {
+		return 0, ErrDuplicateEntry
+	}
+
+	if err := tx.Commit(); err != nil {
 		return 0, err
 	}
 	return hold.ID, nil

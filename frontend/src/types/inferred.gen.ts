@@ -5,6 +5,8 @@ import * as generated from "./database.gen";
 
 export type FetchHoldsFilters = z.infer<typeof generated.fetchHoldsFiltersSchema>;
 
+export type CreateHoldOptions = z.infer<typeof generated.createHoldOptionsSchema>;
+
 export type Branch = z.infer<typeof generated.branchSchema>;
 
 export type Collection = z.infer<typeof generated.collectionSchema>;

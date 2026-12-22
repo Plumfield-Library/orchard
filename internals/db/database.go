@@ -47,9 +47,13 @@ func Init(cfg constants.Secrets) DB {
 		log.Fatalf("failed to create tables: %v", err)
 	}
 
-	slog.Info("Ensuring FTS indexes exist")
+	slog.Info("Ensuring FTS is initialized")
 	if err := ensureFTS(context.Background(), db); err != nil {
 		log.Fatalf("failed to initialize FTS: %v", err)
+	}
+	slog.Info("Ensuring indecies are initialized")
+	if err := VerifyIndecies(db, ctx); err != nil {
+		log.Fatalf("failed to initialize indecies: %v", err)
 	}
 	slog.Info("Database initialization complete")
 

@@ -6,6 +6,11 @@ export const fetchHoldsFiltersSchema = z.object({
     expired: z.boolean()
 });
 
+export const createHoldOptionsSchema = z.object({
+    patron_id: z.number(),
+    book_id: z.number()
+});
+
 export const branchSchema = z.object({
     id: z.number()
 });

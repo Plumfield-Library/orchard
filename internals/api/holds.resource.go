@@ -2,25 +2,57 @@ package api
 
 import (
 	"context"
+	"errors"
+	"slices"
 
 	"github.com/Plumfield-Library/orchard/internals/db"
 )
 
 type HoldsRequest struct {
-	Patron  int64                `json:"-" tstype:"-"`
-	Filters db.FetchHoldsFilters `json:"filters"`
+	Patron  int64                 `json:"-" tstype:"-"`
+	Book    int64                 `json:"book_id,omitempty"`
+	Filters *db.FetchHoldsFilters `json:"filters"`
+	Type    string                `json:"type"`
 }
 type HoldsResonse struct {
-	Holds []db.Hold `json:"holds"`
+	Holds  []db.Hold `json:"holds"`
+	HoldId int64     `json:"hold_id"`
 }
 
+var ErrInvalidType = errors.New("invalid type")
+var ErrMissingFilters = errors.New("missing filters")
+var options = []string{"fetch", "create"}
+
 func handleHoldRequest(r HoldsRequest, d *db.DB, ctx context.Context) (*HoldsResonse, error) {
-	request := db.FetchHoldsOptions{
-		Patron:  r.Patron,
-		Filters: r.Filters,
+	if !slices.Contains(options, r.Type) {
+		return nil, ErrInvalidType
 	}
-	var holds HoldsResonse
-	var err error
-	holds.Holds, err = d.FetchHoldsForPatron(ctx, request)
-	return &holds, err
+
+	switch r.Type {
+	case "fetch":
+
+		var holds HoldsResonse
+		var err error
+		if r.Filters == nil {
+			return nil, ErrMissingFilters
+		}
+		request := db.FetchHoldsOptions{
+			Patron:  r.Patron,
+			Filters: *r.Filters,
+		}
+		holds.Holds, err = d.FetchHoldsForPatron(ctx, request)
+		return &holds, err
+
+	case "create":
+
+		var err error
+		holdId, err := d.CreateHold(ctx, db.CreateHoldOptions{
+			Patron: r.Patron,
+			Book:   r.Book,
+		})
+		return &HoldsResonse{HoldId: holdId}, err
+	default:
+		return &HoldsResonse{}, nil
+	}
+
 }
