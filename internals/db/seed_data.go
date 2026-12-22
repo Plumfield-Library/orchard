@@ -157,7 +157,7 @@ func sampleSeedData() seedDataset {
 			{
 				ExpiresAt: now.Add(-24 * time.Hour), // expired
 				PatronID:  1,
-				BookID:    1,
+				BookID:    2,
 			},
 		},
 	}
