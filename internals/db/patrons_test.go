@@ -2,79 +2,137 @@ package db
 
 import (
 	"errors"
+	"reflect"
 	"testing"
+
+	"github.com/Plumfield-Library/orchard/internals/types"
 )
 
-func TestFetchingPatron(t *testing.T) {
+func TestFetchUser(t *testing.T) {
+	db := newTestDB(t)
+	store := &PatronStore{DB: &db}
+
 	tests := []struct {
-		name       string
-		email      string
-		err        error
-		returnedID int64
+		name    string
+		email   string
+		err     error
+		account *types.Account
 	}{
 		{
-			name:       "fetch existing patron",
-			email:      "masarikfamilymichael@gmail.com",
-			err:        nil,
-			returnedID: 1,
-		}, {
+			name:  "fetch existing patron",
+			email: "masarikfamilymichael@gmail.com",
+			err:   nil,
+			account: &types.Account{
+				ID:        1,
+				FirstName: "Michael",
+				LastName:  "Masarik",
+				Email:     "masarikfamilymichael@gmail.com",
+				IsAdmin:   false,
+				Patron: &types.PatronPermissions{
+					Checkout: true,
+					Holds:    true,
+				},
+			},
+		},
+		{
 			name:  "fetch fake patron",
 			email: "test@example.com",
 			err:   ErrPatronDoesNotExist,
 		},
 	}
-	db := newTestDB(t)
 
 	for _, tc := range tests {
-		data, err := db.FetchPatronByEmail(t.Context(), tc.email)
-		if !errors.Is(err, tc.err) {
-			t.Fatalf("unexpected error. expected: %v. got: %v.", tc.err, err)
-		}
-		if data == nil {
-			if tc.returnedID != 0 {
-				t.Fatalf("unexpected nil return. expected: %v. got: nil", tc.err)
-			} else {
-				return
+		t.Run(tc.name, func(t *testing.T) {
+			got, err := store.FetchUser(t.Context(), tc.email)
+			if !errors.Is(err, tc.err) {
+				t.Fatalf("unexpected error. expected: %v. got: %v.", tc.err, err)
 			}
-		}
-		if data.ID != tc.returnedID {
-			t.Fatalf("unexpected id returned. expected: %v. got %v.", tc.returnedID, data.ID)
-		}
+			if !reflect.DeepEqual(got, tc.account) {
+				t.Fatalf("unexpected account. expected: %+v. got: %+v.", tc.account, got)
+			}
+		})
 	}
 }
 
-func TestGetPatronAbilites(t *testing.T) {
+func TestCheckUserAbilities(t *testing.T) {
+	db := newTestDB(t)
+	store := &PatronStore{DB: &db}
+
 	tests := []struct {
-		name      string
-		id        int64
-		err       error
-		holds     bool
-		checkouts bool
+		name    string
+		account types.Account
+		err     error
+		cause   error
+		valid   bool
 	}{
 		{
-			name:      "fetch abilites for existing patron",
-			id:        1,
-			err:       nil,
-			holds:     true,
-			checkouts: true,
-		}, {
-			name: "fetch abilites for fake patron",
-			id:   999,
-			err:  ErrPatronDoesNotExist,
+			name: "missing patron permissions",
+			account: types.Account{
+				ID: 1,
+			},
+			err:   ErrMissingPermissions,
+			valid: false,
+		},
+		{
+			name: "permissions match database",
+			account: types.Account{
+				ID:     1,
+				Patron: &types.PatronPermissions{Checkout: true, Holds: true},
+			},
+			err:   nil,
+			valid: true,
+		},
+		{
+			name: "no permissions match database",
+			account: types.Account{
+				ID:     1,
+				Patron: &types.PatronPermissions{Checkout: false, Holds: false},
+			},
+			err:   nil,
+			valid: false,
+		},
+		{
+			name: "only checkout permission matches database",
+			account: types.Account{
+				ID:     1,
+				Patron: &types.PatronPermissions{Checkout: true, Holds: false},
+			},
+			err:   nil,
+			valid: false,
+		},
+		{
+			name: "only holds permission matches database",
+			account: types.Account{
+				ID:     1,
+				Patron: &types.PatronPermissions{Checkout: false, Holds: true},
+			},
+			err:   nil,
+			valid: false,
+		},
+		{
+			name: "missing patron record",
+			account: types.Account{
+				ID:     999,
+				Patron: &types.PatronPermissions{Checkout: true, Holds: true},
+			},
+			err:   ErrUnableToFetchPatron,
+			cause: ErrPatronDoesNotExist,
+			valid: false,
 		},
 	}
-	db := newTestDB(t)
 
 	for _, tc := range tests {
-		Error, Checkout, PlaceHolds := db.CheckPatronAbilities(t.Context(), tc.id)
-		if !errors.Is(Error, tc.err) {
-			t.Fatalf("unexpected error. expected: %v. got: %v.", tc.err, Error)
-		}
-		if Checkout != tc.checkouts {
-			t.Fatalf("unexpected checkout ability. expected: %v. got: %v.", tc.checkouts, Checkout)
-		}
-		if PlaceHolds != tc.holds {
-			t.Fatalf("unexpected holds ability. expected: %v. got: %v.", tc.holds, PlaceHolds)
-		}
+		t.Run(tc.name, func(t *testing.T) {
+			err, valid := store.CheckUserAbilities(t.Context(), tc.account)
+			if !errors.Is(err, tc.err) {
+				t.Fatalf("unexpected error. expected: %v. got: %v.", tc.err, err)
+			}
+			if tc.cause != nil && !errors.Is(err, tc.cause) {
+				t.Fatalf("unexpected error cause. expected: %v. got: %v.", tc.cause, err)
+			}
+			if valid != tc.valid {
+				t.Fatalf("unexpected validity. expected: %v. got: %v.", tc.valid, valid)
+			}
+		})
 	}
 }

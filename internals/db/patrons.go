@@ -65,10 +65,7 @@ func (d *PatronStore) CheckUserAbilities(ctx context.Context, account types.Acco
 		return fmt.Errorf("%w: %w", ErrUnableToFetchPatron, err), false
 	}
 	var valid bool
-	if patron.CanCheckout == account.Patron.Checkout {
-		valid = true
-	}
-	if patron.CanPlaceHolds == account.Patron.Holds {
+	if patron.CanCheckout == account.Patron.Checkout && patron.CanPlaceHolds == account.Patron.Holds {
 		valid = true
 	}
 
