@@ -11,10 +11,13 @@ import (
 )
 
 func Router(client *db.DB, cfg constants.Secrets) *chi.Mux {
+	var patronAuth auth.Auth = &db.PatronStore{DB: client}
 	apiRouter := chi.NewRouter()
-	apiRouter.Use(auth.AuthContext(client, cfg))
-	apiRouter.Post("/public", func(w http.ResponseWriter, r *http.Request) {
-		apiHandler(w, r, client)
-	})
+
+	apiRouter.
+		With(auth.AuthContext(patronAuth, cfg)).
+		Post("/public", func(w http.ResponseWriter, r *http.Request) {
+			apiHandler(w, r, client)
+		})
 	return apiRouter
 }

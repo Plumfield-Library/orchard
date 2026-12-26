@@ -14,6 +14,7 @@ type HoldsRequest struct {
 	Hold    int64                 `json:"hold_id,omitempty"`
 	Filters *db.FetchHoldsFilters `json:"filters"`
 	Type    string                `json:"type"`
+	Allowed bool                  `json:"-"`
 }
 type HoldsResonse struct {
 	Holds  []db.Hold `json:"holds,omitempty"`
@@ -45,8 +46,12 @@ func handleHoldRequest(r HoldsRequest, d *db.DB, ctx context.Context) (*HoldsRes
 		return &holds, err
 
 	case "create":
+		if r.Allowed == false {
+			return nil, ErrUnauthorized
+		}
 
 		var err error
+
 		holdId, err := d.CreateHold(ctx, db.CreateHoldOptions{
 			Patron: r.Patron,
 			Book:   r.Book,
@@ -54,9 +59,9 @@ func handleHoldRequest(r HoldsRequest, d *db.DB, ctx context.Context) (*HoldsRes
 		return &HoldsResonse{HoldId: holdId}, err
 	case "release":
 		err := d.ReleaseHold(ctx, r.Hold)
-		return &HoldsResonse{}, err
+		return nil, err
 	default:
-		return &HoldsResonse{}, nil
+		return nil, nil
 	}
 
 }

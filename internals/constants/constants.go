@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"os"
 	"sync"
+	"time"
 )
 
 var (
@@ -33,6 +34,14 @@ type Config struct {
 	LibraryEmail string `json:"library_email"`
 	// The duration of a hold
 	HoldDuration int64 `json:"hold_duration"`
+	// How long a magic link token stays valid
+	MagicLinkExpTime time.Duration `json:"magic_link_exp_time" jsonschema:"default=15m"`
+	// How long a session token stays valid
+	SessionExpTime time.Duration `json:"session_exp_time" jsonschema:"default=720h"`
+	// The issuer to put in the JWT header
+	Issuer string `json:"issuer"`
+	// The audience to put in the JWT header
+	Audience string `json:"audience"`
 }
 
 func Load(path string) (*Config, error) {

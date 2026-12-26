@@ -9,6 +9,8 @@ import (
 	"net/http"
 	"time"
 
+	"github.com/Plumfield-Library/orchard/internals/types"
+
 	"github.com/Plumfield-Library/orchard/internals/constants"
 	"github.com/Plumfield-Library/orchard/internals/db"
 
@@ -23,7 +25,7 @@ type TokenRequest struct {
 
 // GET
 // me Validates the current session cookie and returns the patron's profile. If the patron's credentials are have changed (ie, holds abilty is revoked), the handler will force a logout to refresh.
-func me(w http.ResponseWriter, r *http.Request, cfg constants.Secrets, d *db.DB) {
+func me(w http.ResponseWriter, r *http.Request, cfg constants.Secrets, auth Auth) {
 	slog.Info("New request", "method", r.Method, "url", r.URL.Path)
 	// 	if r.Method != "GET" {
 	// 		http.Error(w, "Only GET is allowed", http.StatusMethodNotAllowed)
@@ -34,8 +36,9 @@ func me(w http.ResponseWriter, r *http.Request, cfg constants.Secrets, d *db.DB)
 	err := parseCookie(r, &tokenStr)
 	if err == nil {
 
-		claims, err := ValidateToken(tokenStr, d, cfg)
+		claims, err := ValidateToken(tokenStr, auth, cfg)
 		if err != nil {
+			slog.Error("error validating token", "err", err)
 
 			if errors.Is(err, ErrPatronLackingPermissions) || errors.Is(err, db.ErrPatronDoesNotExist) {
 				cookie := &http.Cookie{
@@ -59,7 +62,7 @@ func me(w http.ResponseWriter, r *http.Request, cfg constants.Secrets, d *db.DB)
 			http.Error(w, "An unexpected error occurred", http.StatusInternalServerError)
 			return
 		}
-		body := claims.Patron
+		body := claims.User
 		w.Header().Set("Content-Type", "application/json")
 
 		w.WriteHeader(http.StatusOK)
@@ -95,7 +98,7 @@ func requestToken(w http.ResponseWriter, r *http.Request, cfg constants.Secrets)
 		http.Error(w, "An unexpected error occurred", http.StatusInternalServerError)
 		return
 	}
-	url := fmt.Sprintf("http://localhost:5173/auth/magic-link/verify?token=%s", token)
+	url := fmt.Sprintf("http://localhost:5173/auth/magic-link/verify/patron?token=%s", token)
 	go SendMagicLink(user.Email, url, cfg)
 
 	w.WriteHeader(http.StatusOK)
@@ -105,7 +108,7 @@ func requestToken(w http.ResponseWriter, r *http.Request, cfg constants.Secrets)
 // verify is a http handler. It takes the token from the request params and runs it through the verification flow. If the token checks out, it writes a session cookie to the request, and then returns 200 with a body matching that of /auth/me
 //
 // GET
-func verify(w http.ResponseWriter, r *http.Request, cfg constants.Secrets) {
+func verify(w http.ResponseWriter, r *http.Request, auth Auth, cfg constants.Secrets) {
 	// if r.Method != "GET" {
 	// 	http.Error(w, "Only GET is allowed", http.StatusMethodNotAllowed)
 	// 	return
@@ -119,7 +122,7 @@ func verify(w http.ResponseWriter, r *http.Request, cfg constants.Secrets) {
 	}
 	client := db.Init(cfg)
 	defer client.Close()
-	cookie, patron, err := IssueToken(token, client, cfg)
+	cookie, patron, err := IssueToken(auth, token, client, cfg)
 	if err != nil {
 		if errors.Is(err, ErrInvalidToken) {
 			http.Error(w, "Invalid token", http.StatusBadRequest)
@@ -181,7 +184,7 @@ type ctxKey int
 
 const claimsKey ctxKey = iota
 
-func AuthContext(client *db.DB, cfg constants.Secrets) func(http.Handler) http.Handler {
+func AuthContext(auth Auth, cfg constants.Secrets) func(http.Handler) http.Handler {
 	return func(next http.Handler) http.Handler {
 		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 			cookie, err := r.Cookie(constants.SessionCookieName)
@@ -191,15 +194,15 @@ func AuthContext(client *db.DB, cfg constants.Secrets) func(http.Handler) http.H
 				return
 			}
 
-			claims, err := ValidateToken(cookie.Value, client, cfg)
+			claims, err := ValidateToken(cookie.Value, auth, cfg)
 
 			ctx := context.WithValue(r.Context(), claimsKey, claims)
 			next.ServeHTTP(w, r.WithContext(ctx))
 		})
 	}
 }
-func ClaimsFromContext(ctx context.Context) (*CustomClaims, bool) {
-	claims, ok := ctx.Value(claimsKey).(*CustomClaims)
+func ClaimsFromContext(ctx context.Context) (*types.CustomClaims, bool) {
+	claims, ok := ctx.Value(claimsKey).(*types.CustomClaims)
 	return claims, ok && claims != nil
 }
 
@@ -216,12 +219,18 @@ func parseCookie(r *http.Request, target *string) error {
 func Router(cfg constants.Secrets, d *db.DB) *chi.Mux {
 	authRouter := chi.NewRouter()
 	authRouter.Get("/me", func(w http.ResponseWriter, r *http.Request) {
-		me(w, r, cfg, d)
+		var auth Auth = &db.PatronStore{DB: d}
+		me(w, r, cfg, auth)
 	})
 	authRouter.Post("/logout", logOut)
 
-	authRouter.Get("/magic-link/verify", func(w http.ResponseWriter, r *http.Request) {
-		verify(w, r, cfg)
+	authRouter.Get("/magic-link/verify/patron", func(w http.ResponseWriter, r *http.Request) {
+		var auth Auth = &db.PatronStore{DB: d}
+		verify(w, r, auth, cfg)
+	})
+	authRouter.Get("/magic-link/verify/admin", func(w http.ResponseWriter, r *http.Request) {
+		var auth Auth = &db.PatronStore{DB: d} //TODO: Switch to admin store
+		verify(w, r, auth, cfg)
 	})
 	authRouter.Post("/magic-link/request", func(w http.ResponseWriter, r *http.Request) {
 		requestToken(w, r, cfg)

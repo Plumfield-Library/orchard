@@ -43,12 +43,18 @@ func apiHandler(w http.ResponseWriter, r *http.Request, d *db.DB) {
 	}
 	if req.Hold != nil {
 		g.Go(func() (err error) {
+			// var authClient auth.Auth = &db.PatronStore{DB: d}
 			patron, ok := auth.ClaimsFromContext(ctx)
 			if !ok {
 				return ErrUnauthorized
 			}
 			r := req.Hold
-			r.Patron = patron.Patron.ID
+			if patron.User.Patron == nil {
+				slog.Error("attempted holds request for user with patron data")
+				return ErrUnauthorized
+			}
+			r.Patron = patron.User.ID
+			r.Allowed = patron.User.Patron.Holds
 			resp.Hold, err = handleHoldRequest(*r, d, ctx)
 			return
 		})
@@ -60,6 +66,10 @@ func apiHandler(w http.ResponseWriter, r *http.Request, d *db.DB) {
 			errors.Is(err, ErrMissingQuery) ||
 			errors.Is(err, ErrMissingType) {
 			http.Error(w, err.Error(), http.StatusBadRequest)
+			return
+		}
+		if errors.Is(err, ErrUnauthorized) {
+			http.Error(w, "unauthorized", http.StatusUnauthorized)
 			return
 		}
 		if errors.Is(err, ErrNotImplemented) {
