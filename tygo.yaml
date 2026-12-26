@@ -8,6 +8,10 @@ packages:
       - "database.go"
       - "books.go"
       - "join_tables.go"
+  - path: "github.com/Plumfield-Library/orchard/internals/types"
+    output_path: "./tmp/tygo/shared.out.ts"
+    # type_mappings:
+    #   jwt.RegisteredClaims: "Record<string, unknown>"
   - path: "github.com/Plumfield-Library/orchard/internals/api"
     output_path: "./tmp/tygo/api.out.ts"
     frontmatter: |
