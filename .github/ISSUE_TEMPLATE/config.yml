@@ -1,0 +1,5 @@
+blank_issues_enabled: true
+contact_links:
+  - name: Orchard documentation
+    url: https://github.com/Plumfield-Library/orchard
+    about: Review the repository README for setup and architecture information.
