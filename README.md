@@ -162,3 +162,7 @@ Orchard is actively under development. The core catalog, search, collections, ta
 Contributions are welcome. See [CONTRIBUTING.md](CONTRIBUTING.md) for development and pull request guidance.
 
 Orchard is licensed under the [GNU Affero General Public License v3.0](LICENSE).
+
+## AI
+
+For this project I am using AI very lightly. I use it to write documentation, review changes, and troubleshoot bugs. But I personally write 99% of the code by hand. Contributions written with the help of AI are most welcome! Personally, I trust myself and my code more than I do LLMs. For more information, see [CONTRIBUTING.md](CONTRIBUTING.md#ai-assisted-contributions)

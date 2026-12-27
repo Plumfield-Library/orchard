@@ -52,6 +52,19 @@ Database tests require a local Turso development server; `make test-db` starts a
 
 Use the bug report template for reproducible defects and the feature request template for new functionality. Include enough environment and reproduction details for maintainers to investigate.
 
+## AI-assisted contributions
+
+AI tools are welcome. If you submit it, you are responsible for it.
+
+- A human must review, understand and test every change before
+  opening a PR. No unattended agent PRs.
+- By contributing, you confirm that you have the right to submit
+  the work under this project's license, to the extent it is
+  copyrightable, and that you know of no third-party code in it
+  under incompatible terms.
+- If a tool generated a substantial part of the change, say so in
+  the PR description.
+
 ## License
 
 By contributing, you agree that your contributions will be licensed under the [GNU Affero General Public License v3.0](LICENSE).
