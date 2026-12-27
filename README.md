@@ -46,7 +46,8 @@ Makefile                Common build and development commands
 
 - Go 1.26.11 or newer
 - Node.js and pnpm
-- A Turso database and database token
+- Turso CLI (for local development and database tests)
+- A Turso database and database token for non-dev environments
 - Gmail SMTP credentials if magic-link email delivery is enabled
 
 ## Quick start
@@ -59,14 +60,15 @@ Makefile                Common build and development commands
 
    Update `config.json` for your library. The configuration schema is available in `config.schema.json`.
 
-   | Field | Description |
-   | --- | --- |
-   | `library_name` | Display name for the library |
-   | `library_email` | Sender address used for magic-link email |
-   | `session_cookie_domain` | Domain for the session cookie |
-   | `session_cookie_name` | Session cookie name |
-   | `magic_link_cookie_name` | Magic-link cookie name |
-   | `hold_duration` | Hold lifetime in days |
+   | Field                    | Description                                                                     |
+   | ------------------------ | ------------------------------------------------------------------------------- |
+   | `library_name`           | Display name for the library                                                    |
+   | `library_email`          | Sender address used for magic-link email                                        |
+   | `session_cookie_domain`  | Domain for the session cookie                                                   |
+   | `session_cookie_name`    | Session cookie name                                                             |
+   | `magic_link_cookie_name` | Magic-link cookie name                                                          |
+   | `hold_duration`          | Hold lifetime in days                                                           |
+   | `dev`                    | Use a local Turso dev server (`http://localhost:8081`) and seed data on startup |
 
 2. Create `.env` from the required secrets:
 
@@ -77,7 +79,7 @@ Makefile                Common build and development commands
    GMAIL_PASSWORD=your-gmail-app-password
    ```
 
-   `.env` is intentionally ignored by Git.
+   `.env` is intentionally ignored by Git. In local dev mode (`"dev": true`), the server connects to `http://localhost:8081` and uses a local token, so `TURSO_URL` and `TURSO_TOKEN` do not need to point to Turso Cloud.
 
 3. Install frontend dependencies and build the applications:
 
@@ -93,18 +95,18 @@ Makefile                Common build and development commands
 4. Start the backend:
 
    ```bash
-   make serve
+   make dev
    ```
 
-   The server listens on `http://localhost:8080`. It embeds the built patron frontend and exposes the API, authentication routes, and MCP endpoint on the same server.
+   This starts a local Turso dev server on port `8081`, waits for it to be ready, then runs the Go server on `http://localhost:8080`. In dev mode, the server uses the local Turso instance and seeds sample data on startup. The server embeds the built patron frontend and exposes the API, authentication routes, and MCP endpoint on the same server.
 
-5. Optionally seed the configured Turso database with sample library data:
+5. Optionally seed the configured database with sample library data:
 
    ```bash
    go run ./cmd/seed
    ```
 
-   The seed command is idempotent; existing rows are left unchanged.
+   The seed command is idempotent; existing rows are left unchanged. You usually do not need to run it manually when `dev` is enabled, because startup seeding runs automatically.
 
 ## Development
 
@@ -133,20 +135,21 @@ This command requires the Turso CLI and `nc`.
 
 ## Common commands
 
-| Command | Purpose |
-| --- | --- |
-| `make build` | Build the frontend and Go server |
-| `make serve` | Load `.env` and run the server |
-| `make vite` | Run the patron frontend in development mode |
-| `make typegen` | Generate TypeScript/Zod types from Go types |
-| `make test-db` | Start Turso locally and run database tests |
-| `go run ./cmd/seed` | Import sample data into the configured database |
+| Command             | Purpose                                              |
+| ------------------- | ---------------------------------------------------- |
+| `make build`        | Build the frontend and Go server                     |
+| `make dev`          | Start a local Turso dev server and run the Go server |
+| `make vite`         | Run the patron frontend in development mode          |
+| `make typegen`      | Generate TypeScript/Zod types from Go types          |
+| `make test-db`      | Start Turso locally and run database tests           |
+| `go run ./cmd/seed` | Import sample data into the configured database      |
 
 ## Configuration notes
 
 - `config.json` is required by the server and is ignored by Git.
 - `JWT_TOKEN` signs both magic-link and patron session tokens.
-- `TURSO_URL` and `TURSO_TOKEN` configure the server's database connection.
+- `TURSO_URL` and `TURSO_TOKEN` configure the server's Turso Cloud database connection when `dev` is `false`.
+- When `dev` is `true` (or the server is started with `-dev`), the server connects to a local Turso dev instance at `http://localhost:8081` and seeds sample data on startup.
 - `GMAIL_PASSWORD` is used with SMTP for magic-link delivery.
 - The server creates missing tables and initializes full-text search and indexes on startup.
 
