@@ -153,3 +153,9 @@ This command requires the Turso CLI and `nc`.
 ## Development status
 
 Orchard is actively under development. The core catalog, search, collections, tags, patrons, holds, and authentication data paths are implemented, while the staff administration interface and some circulation workflows continue to evolve.
+
+## Contributing and license
+
+Contributions are welcome. See [CONTRIBUTING.md](CONTRIBUTING.md) for development and pull request guidance.
+
+Orchard is licensed under the [GNU Affero General Public License v3.0](LICENSE).
