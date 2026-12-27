@@ -27,6 +27,9 @@
         },
         "hold_duration": {
           "type": "integer"
+        },
+        "dev": {
+          "type": "boolean"
         }
       },
       "additionalProperties": false,
@@ -37,7 +40,8 @@
         "magic_link_cookie_name",
         "library_name",
         "library_email",
-        "hold_duration"
+        "hold_duration",
+        "dev"
       ]
     }
   }
