@@ -33,6 +33,9 @@ type Config struct {
 	LibraryEmail string `json:"library_email"`
 	// The duration of a hold
 	HoldDuration int64 `json:"hold_duration"`
+
+	// Flag to point turso at a local dev sqld server instead of Turso cloud
+	Dev bool `json:"dev"`
 }
 
 func Load(path string) (*Config, error) {

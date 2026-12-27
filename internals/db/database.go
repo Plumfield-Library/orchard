@@ -22,7 +22,13 @@ type DB struct {
 func Init(cfg constants.Secrets) DB {
 	slog.Info("Opening database connection")
 	// 1. Create a database/sql connector for remote HTTP queries
-	connector := turso.NewConnector(cfg.TursoURL.Reveal(), cfg.TursoToken.Reveal())
+
+	var connector *turso.Connector
+	if constants.Get().Dev {
+		connector = turso.NewConnector("http://localhost:8081", "abc123")
+	} else {
+		connector = turso.NewConnector(cfg.TursoURL.Reveal(), cfg.TursoToken.Reveal())
+	}
 	sqldb := sql.OpenDB(connector)
 
 	// 2. Wrap the *sql.DB instance with Bun's SQLite dialect

@@ -3,6 +3,7 @@ package main
 import (
 	"context"
 	"embed"
+	"flag"
 	"log"
 	"log/slog"
 	"net/http"
@@ -31,6 +32,7 @@ var frontend embed.FS
 var admin embed.FS
 
 func main() {
+	dev := flag.Bool("dev", false, "starts with a throw-away dev sqld server")
 	// Set global logger early so startup steps can emit structured logs.
 	slog.SetDefault(slog.New(
 		tint.NewTextHandler(os.Stderr, &tint.Options{
@@ -38,6 +40,7 @@ func main() {
 			TimeFormat: time.DateTime,
 		}),
 	))
+	flag.Parse()
 
 	slog.Info("Starting server...")
 
@@ -45,6 +48,7 @@ func main() {
 	if err := constants.Init("config.json"); err != nil {
 		log.Fatalf("failed to load configuration: %v", err)
 	}
+
 	slog.Info("Config loaded")
 
 	slog.Info("Loading secrets...")
@@ -53,7 +57,14 @@ func main() {
 		log.Fatalf("failed to load secrets: %v", err)
 	}
 	slog.Info("Secrets loaded")
+	if *dev == true {
 
+		constants.Get().Dev = true
+
+	}
+	if constants.Get().Dev {
+		slog.Info("Dev mode enabled")
+	}
 	r := chi.NewRouter()
 
 	// ==== Middleware ====
@@ -74,6 +85,14 @@ func main() {
 	client := db.Init(cfg)
 	defer client.Close()
 	slog.Info("Database ready")
+
+	if constants.Get().Dev {
+		if err := db.Seed(context.Background(), client); err != nil {
+			log.Fatalf("failed to seed database")
+		} else {
+			slog.Info("Database seeded")
+		}
+	}
 
 	slog.Info("Initializing auth routes...")
 	r.Mount("/auth", auth.Router(cfg, &client))
