@@ -19,6 +19,8 @@ export type Series = z.infer<typeof generated.seriesSchema>;
 
 export type Patron = z.infer<typeof generated.patronSchema>;
 
+export type User = z.infer<typeof generated.userSchema>;
+
 export type Checkout = z.infer<typeof generated.checkoutSchema>;
 
 export type Book = z.infer<typeof generated.bookSchema>;

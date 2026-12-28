@@ -13,7 +13,7 @@ export const queryClient = new QueryClient({
 	},
 });
 async function fetchMe() {
-	const resp = await fetch("/auth/me", {
+	const resp = await fetch("/auth/patron/me", {
 		method: "GET",
 		credentials: "include",
 	});

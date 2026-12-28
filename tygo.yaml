@@ -2,14 +2,18 @@ type_mappings:
   time.Time: "string /* RFC3339 */"
 
 packages:
+  - path: "github.com/Plumfield-Library/orchard/internals/types"
+    output_path: "./tmp/tygo/shared.out.ts"
   - path: "github.com/Plumfield-Library/orchard/internals/db"
     output_path: "./tmp/tygo/database.out.ts"
     exclude_files:
       - "database.go"
       - "books.go"
       - "join_tables.go"
-  - path: "github.com/Plumfield-Library/orchard/internals/types"
-    output_path: "./tmp/tygo/shared.out.ts"
+    frontmatter: |
+      import type {AdminPermissions} from "./shared.out";
+    type_mappings:
+      types.AdminPermissions: "AdminPermissions"
     # type_mappings:
     #   jwt.RegisteredClaims: "Record<string, unknown>"
   - path: "github.com/Plumfield-Library/orchard/internals/api"

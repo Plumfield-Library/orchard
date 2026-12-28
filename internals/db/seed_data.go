@@ -1,6 +1,10 @@
 package db
 
-import "time"
+import (
+	"time"
+
+	"github.com/Plumfield-Library/orchard/internals/types"
+)
 
 // seedDataset is the sample data used by Seed. Keeping it in one place makes
 // it easy to add fixtures as the catalog grows.
@@ -12,6 +16,7 @@ type seedDataset struct {
 	copies      []Copy
 	tagBooks    []TagBook
 	holds       []Hold
+	admins      []User
 }
 
 func sampleSeedData() seedDataset {
@@ -22,6 +27,22 @@ func sampleSeedData() seedDataset {
 			{ID: 1, Name: "Main", Lending: true},
 			{ID: 2, Name: "Shire", Lending: true},
 			{ID: 3, Name: "Karis", Lending: true},
+		},
+		admins: []User{
+			{
+				ID:        1,
+				Email:     "plumfieldlivinglibrary@gmail.com",
+				FirstName: "Sara",
+				LastName:  "Masarik",
+				Permissions: types.AdminPermissions{
+					WriteBooks:       true,
+					WriteCollections: true,
+					WritePatrons:     true,
+					WriteSeries:      true,
+					WriteTags:        true,
+					WriteCheckouts:   true,
+				},
+			},
 		},
 		tags: []Tag{
 			{ID: 1, Name: "tag1"},

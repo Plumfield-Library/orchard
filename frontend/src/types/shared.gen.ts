@@ -2,7 +2,12 @@
 import { z } from "zod";
 
 export const adminPermissionsSchema = z.object({
-    placeholder: z.boolean()
+    write_books: z.boolean(),
+    write_collections: z.boolean(),
+    write_patrons: z.boolean(),
+    write_series: z.boolean(),
+    write_tags: z.boolean(),
+    write_checkouts: z.boolean()
 });
 
 export const patronPermissionsSchema = z.object({

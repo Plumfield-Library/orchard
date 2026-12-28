@@ -25,7 +25,7 @@ type TokenRequest struct {
 
 // GET
 // me Validates the current session cookie and returns the patron's profile. If the patron's credentials are have changed (ie, holds abilty is revoked), the handler will force a logout to refresh.
-func me(w http.ResponseWriter, r *http.Request, cfg constants.Secrets, auth Auth) {
+func me(w http.ResponseWriter, r *http.Request, cfg constants.Secrets, auth Auth, admin bool) {
 	slog.Info("New request", "method", r.Method, "url", r.URL.Path)
 	// 	if r.Method != "GET" {
 	// 		http.Error(w, "Only GET is allowed", http.StatusMethodNotAllowed)
@@ -61,6 +61,9 @@ func me(w http.ResponseWriter, r *http.Request, cfg constants.Secrets, auth Auth
 			}
 			http.Error(w, "An unexpected error occurred", http.StatusInternalServerError)
 			return
+		}
+		if claims.User.IsAdmin != admin {
+			http.Error(w, "Incorrect session type", http.StatusBadRequest)
 		}
 		body := claims.User
 		w.Header().Set("Content-Type", "application/json")
@@ -122,7 +125,7 @@ func verify(w http.ResponseWriter, r *http.Request, auth Auth, cfg constants.Sec
 	}
 	client := db.Init(cfg)
 	defer client.Close()
-	cookie, patron, err := IssueToken(auth, token, client, cfg)
+	cookie, user, err := IssueToken(auth, token, client, cfg)
 	if err != nil {
 		if errors.Is(err, ErrInvalidToken) {
 			http.Error(w, "Invalid token", http.StatusBadRequest)
@@ -146,7 +149,7 @@ func verify(w http.ResponseWriter, r *http.Request, auth Auth, cfg constants.Sec
 		SameSite: http.SameSiteLaxMode,
 		Domain:   constants.SessionCookieDomain,
 	})
-	if err := json.NewEncoder(w).Encode(patron); err != nil {
+	if err := json.NewEncoder(w).Encode(user); err != nil {
 		// should never fail, just in case.
 		http.Error(w, "Failed to generate JSON response", http.StatusInternalServerError)
 		return
@@ -218,9 +221,13 @@ func parseCookie(r *http.Request, target *string) error {
 
 func Router(cfg constants.Secrets, d *db.DB) *chi.Mux {
 	authRouter := chi.NewRouter()
-	authRouter.Get("/me", func(w http.ResponseWriter, r *http.Request) {
+	authRouter.Get("/patron/me", func(w http.ResponseWriter, r *http.Request) {
 		var auth Auth = &db.PatronStore{DB: d}
-		me(w, r, cfg, auth)
+		me(w, r, cfg, auth, false)
+	})
+	authRouter.Get("/admin/me", func(w http.ResponseWriter, r *http.Request) {
+		var auth Auth = &db.PatronStore{DB: d}
+		me(w, r, cfg, auth, true)
 	})
 	authRouter.Post("/logout", logOut)
 
@@ -229,7 +236,7 @@ func Router(cfg constants.Secrets, d *db.DB) *chi.Mux {
 		verify(w, r, auth, cfg)
 	})
 	authRouter.Get("/magic-link/verify/admin", func(w http.ResponseWriter, r *http.Request) {
-		var auth Auth = &db.PatronStore{DB: d} //TODO: Switch to admin store
+		var auth Auth = &db.AdminStore{DB: d}
 		verify(w, r, auth, cfg)
 	})
 	authRouter.Post("/magic-link/request", func(w http.ResponseWriter, r *http.Request) {
