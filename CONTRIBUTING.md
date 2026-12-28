@@ -17,6 +17,8 @@ Prerequisites:
 - Node.js and pnpm
 - A Turso database and database token
 - The Turso CLI and `nc` for database tests
+- Docker, if you need to build or test the container image
+- Fly CLI (`flyctl`), if you are working on deployment configuration
 
 Create local configuration by following the setup instructions in [README.md](README.md).
 
@@ -35,8 +37,15 @@ go test ./...
 make test-db
 cd frontend && pnpm lint && pnpm typecheck
 cd admin && pnpm lint && pnpm typecheck
-make build
 ```
+
+If your change affects the container build or deployment setup, also validate:
+
+```bash
+make build    # docker build -t orchard .
+```
+
+For Fly-related changes, verify the configuration still matches the app's runtime expectations (`fly.toml`, Dockerfile, exposed port, required secrets, and `config.json` handling).
 
 Database tests require a local Turso development server; `make test-db` starts and stops it automatically.
 
@@ -47,6 +56,7 @@ Database tests require a local Turso development server; `make test-db` starts a
 - Include screenshots or recordings for UI changes.
 - Link related issues using `Fixes #123` when appropriate.
 - Ensure generated files are included when a change affects generated types or schemas.
+- If you change Docker or Fly deployment behavior, document any new required secrets, config expectations, or operational steps in the PR and in `README.md`.
 
 ## Reporting issues
 

@@ -49,6 +49,8 @@ Makefile                Common build and development commands
 - Turso CLI (for local development and database tests)
 - A Turso database and database token for non-dev environments
 - Gmail SMTP credentials if magic-link email delivery is enabled
+- Docker (for container builds and local container preview)
+- Fly CLI (`flyctl`) if deploying to Fly.io
 
 ## Quick start
 
@@ -79,18 +81,17 @@ Makefile                Common build and development commands
    GMAIL_PASSWORD=your-gmail-app-password
    ```
 
-   `.env` is intentionally ignored by Git. In local dev mode (`"dev": true`), the server connects to `http://localhost:8081` and uses a local token, so `TURSO_URL` and `TURSO_TOKEN` do not need to point to Turso Cloud.
+   `.env` is intentionally ignored by Git. `make dev` loads it with `set -a; source .env; set +a`, so `.env` should be shell-compatible (quote values when needed). For Docker `--env-file` and Fly secrets, use plain unquoted `KEY=value` entries (for example `.env.docker`, which `make preview` uses). In local dev mode (`"dev": true`), the server connects to `http://localhost:8081` and uses a local token, so `TURSO_URL` and `TURSO_TOKEN` do not need to point to Turso Cloud.
 
-3. Install frontend dependencies and build the applications:
+3. Install frontend dependencies:
 
    ```bash
    cd frontend && pnpm install
    cd ../admin && pnpm install
    cd ..
-   make build
    ```
 
-   `make build` builds the patron frontend and generates Go and frontend types before compiling the server.
+   For local development you can run the Go server directly (see below). For a production-style build, use the Docker image build described in [Docker](#docker).
 
 4. Start the backend:
 
@@ -133,13 +134,75 @@ make test-db
 
 This command requires the Turso CLI and `nc`.
 
+## Docker
+
+The included `Dockerfile` builds the full application in a container:
+
+- installs frontend dependencies for `frontend/` and `admin/`
+- runs `go generate ./...` to build the frontend assets
+- compiles the Go server
+- copies `config.json` into the runtime image
+
+Build the image locally:
+
+```bash
+make build
+```
+
+This runs `docker build -t orchard .`.
+
+To run the container locally, provide runtime secrets with an env file (for example `.env.docker`) and start it with:
+
+```bash
+make preview
+```
+
+`make preview` runs `docker run --env-file .env.docker orchard`.
+
+Notes:
+
+- `config.json` must exist at Docker build time because it is copied into the image.
+- Runtime secrets (`TURSO_URL`, `TURSO_TOKEN`, `JWT_TOKEN`, `GMAIL_PASSWORD`) are supplied via environment variables, not baked into the image.
+- `.env.docker` should use unquoted `KEY=value` entries (same values as `.env`, but without shell quotes). This format also matches what `fly secrets set KEY=value` expects.
+- The container listens on port `8080`.
+
+## Fly.io
+
+The repository includes a `fly.toml` configured for the `orchard` app with the Dockerfile builder.
+
+Typical deployment flow:
+
+1. Authenticate with Fly: `fly auth login`
+2. Create/configure the app (first time only): `fly launch --no-deploy` or use the existing app name in `fly.toml`
+3. Set runtime secrets:
+
+   ```bash
+   fly secrets set TURSO_URL=... TURSO_TOKEN=... JWT_TOKEN=... GMAIL_PASSWORD=...
+   ```
+
+4. Deploy:
+
+   ```bash
+   fly deploy
+   ```
+
+The current Fly configuration:
+
+- builds from `Dockerfile`
+- exposes the app internally on port `8080` with HTTPS forced
+- keeps at least one machine running (`min_machines_running = 1`, `auto_stop_machines = "off"`)
+- uses a shared 1 CPU / 256 MB VM by default
+
+Before deploying, make sure the `config.json` you want baked into the image is present and correct for the target environment.
+
 ## Common commands
 
 | Command             | Purpose                                              |
 | ------------------- | ---------------------------------------------------- |
-| `make build`        | Build the frontend and Go server                     |
 | `make dev`          | Start a local Turso dev server and run the Go server |
 | `make vite`         | Run the patron frontend in development mode          |
+| `make build`        | Build the Docker image (`orchard`)                   |
+| `make preview`      | Run the Docker image locally using `.env.docker`     |
 | `make typegen`      | Generate TypeScript/Zod types from Go types          |
 | `make test-db`      | Start Turso locally and run database tests           |
 | `go run ./cmd/seed` | Import sample data into the configured database      |
@@ -147,6 +210,7 @@ This command requires the Turso CLI and `nc`.
 ## Configuration notes
 
 - `config.json` is required by the server and is ignored by Git.
+- `config.json` is copied into the Docker image at build time; keep the target-environment config in place before building/deploying.
 - `JWT_TOKEN` signs both magic-link and patron session tokens.
 - `TURSO_URL` and `TURSO_TOKEN` configure the server's Turso Cloud database connection when `dev` is `false`.
 - When `dev` is `true` (or the server is started with `-dev`), the server connects to a local Turso dev instance at `http://localhost:8081` and seeds sample data on startup.
