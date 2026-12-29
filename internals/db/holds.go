@@ -15,11 +15,11 @@ type FetchHoldsOptions struct {
 	Filters FetchHoldsFilters `json:"filters"`
 }
 type FetchHoldsFilters struct {
-	Active  bool `json:"active"`
-	Expired bool `json:"expired"`
+	State string `json:"state"`
 }
 
 var ErrMissingPatronID = errors.New("missing patron id")
+var ErrInvalildOptions = errors.New("invalid options")
 var ErrUnableToFetchHolds = errors.New("unable to fetch holds")
 var ErrMissingBookId = errors.New("missing book id")
 var ErrDuplicateEntry = errors.New("duplicate entry")
@@ -28,22 +28,26 @@ func (d *DB) FetchHoldsForPatron(ctx context.Context, options FetchHoldsOptions)
 	if options.Patron == 0 {
 		return nil, ErrMissingPatronID
 	}
-	f := options.Filters
-	if !f.Expired && !f.Active {
-		return []Hold{}, nil
-	}
 	var holds []Hold
 
 	now := time.Now().UTC()
-	q := d.conn.NewSelect().Model(&holds).Where("patron_id = ?", options.Patron).Where("closed_at IS NULL")
-	if f.Active && f.Expired {
-		// No expires_at filter needed
-	} else if f.Active {
-		q = q.Where("expires_at > ?", now)
-	} else if f.Expired {
-		q = q.Where("expires_at <= ?", now)
-	}
+	q := d.conn.NewSelect().Model(&holds).Where("patron_id = ?", options.Patron)
+	s := options.Filters.State
+	switch s {
+	case "active":
+		q = q.Where("close_reason IS NULL").
+			Where("expires_at > ?", now).
+			Where("closed_at IS NULL")
 
+	case "expired":
+		q = q.Where("close_reason = ?", "expired")
+	case "released":
+		q = q.Where("close_reason = ?", "released")
+	default:
+		return nil, ErrInvalildOptions
+
+	}
+	fmt.Println(q.String())
 	q.Relation("Book")
 	if err := q.Scan(ctx); err != nil {
 		return nil, fmt.Errorf("%w: %w", ErrUnableToFetchHolds, err)

@@ -18,7 +18,7 @@ func TestFetchHoldsForPatron(t *testing.T) {
 			opts: FetchHoldsOptions{
 				Patron: 1,
 			},
-			err:   nil,
+			err:   ErrInvalildOptions,
 			total: 0,
 		},
 		{
@@ -26,7 +26,7 @@ func TestFetchHoldsForPatron(t *testing.T) {
 			opts: FetchHoldsOptions{
 				Patron: 1,
 				Filters: FetchHoldsFilters{
-					Expired: true,
+					State: "expired",
 				},
 			},
 			err:   nil,
@@ -37,30 +37,40 @@ func TestFetchHoldsForPatron(t *testing.T) {
 			opts: FetchHoldsOptions{
 				Patron: 1,
 				Filters: FetchHoldsFilters{
-					Active: true,
+					State: "active",
 				},
 			},
 			err:   nil,
 			total: 1,
 		},
 		{
-			name: "fetch all holds",
+			name: "fetch released holds",
 			opts: FetchHoldsOptions{
 				Patron: 1,
 				Filters: FetchHoldsFilters{
-					Active:  true,
-					Expired: true,
+					State: "released",
 				},
 			},
 			err:   nil,
-			total: 2,
+			total: 1,
+		},
+		{
+			name: "invalid filter",
+			opts: FetchHoldsOptions{
+				Patron: 1,
+				Filters: FetchHoldsFilters{
+					State: "abc",
+				},
+			},
+			err:   ErrInvalildOptions,
+			total: 0,
 		},
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
 			data, err := db.FetchHoldsForPatron(t.Context(), tc.opts)
 			if errors.Is(err, tc.err) != true {
-				t.Fatalf("invalid result for error: expected %v got %v", err, tc.err)
+				t.Fatalf("invalid result for error: expected %v got %v", tc.err, err)
 			}
 			if total := len(data); total != int(tc.total) {
 				t.Fatalf("invalid result length: expected %v got %v", tc.total, total)
@@ -82,9 +92,9 @@ func TestCreateHold(t *testing.T) {
 			name: "create single hold for existing patron",
 			options: CreateHoldOptions{
 				Patron: 1,
-				Book:   3,
+				Book:   5,
 			},
-			id:  3,
+			id:  4,
 			err: nil,
 		},
 		{
@@ -125,12 +135,6 @@ func TestCreateHold(t *testing.T) {
 
 func TestDuplicateHolds(t *testing.T) {
 	db := newTestDB(t)
-	if _, err := db.CreateHold(t.Context(), CreateHoldOptions{
-		Patron: 1,
-		Book:   3,
-	}); err != nil {
-		t.Fatalf("errored out early. error: %v", err)
-	}
 	if _, err := db.CreateHold(t.Context(), CreateHoldOptions{
 		Patron: 1,
 		Book:   3,
