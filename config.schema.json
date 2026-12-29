@@ -27,6 +27,27 @@
         },
         "hold_duration": {
           "type": "integer"
+        },
+        "magic_link_exp_time": {
+          "type": "integer"
+        },
+        "session_exp_time": {
+          "type": "integer"
+        },
+        "token_issuer": {
+          "type": "string",
+          "default": "orchard-library-catalog-server"
+        },
+        "session_audience": {
+          "type": "string",
+          "default": "orchard-library-catalog"
+        },
+        "magic_link_audience": {
+          "type": "string",
+          "default": "orchard-magic-link"
+        },
+        "dev": {
+          "type": "boolean"
         }
       },
       "additionalProperties": false,
@@ -37,7 +58,13 @@
         "magic_link_cookie_name",
         "library_name",
         "library_email",
-        "hold_duration"
+        "hold_duration",
+        "magic_link_exp_time",
+        "session_exp_time",
+        "token_issuer",
+        "session_audience",
+        "magic_link_audience",
+        "dev"
       ]
     }
   }

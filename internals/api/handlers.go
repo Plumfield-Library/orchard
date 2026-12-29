@@ -43,18 +43,16 @@ func apiHandler(w http.ResponseWriter, r *http.Request, d *db.DB) {
 	}
 	if req.Hold != nil {
 		g.Go(func() (err error) {
-			// var authClient auth.Auth = &db.PatronStore{DB: d}
 			patron, ok := auth.ClaimsFromContext(ctx)
 			if !ok {
 				return ErrUnauthorized
 			}
 			r := req.Hold
 			if patron.User.Patron == nil {
-				slog.Error("attempted holds request for user with patron data")
 				return ErrUnauthorized
 			}
 			r.Patron = patron.User.ID
-			r.Allowed = patron.User.Patron.Holds
+			r.CanPlaceHolds = patron.User.Patron.Holds
 			resp.Hold, err = handleHoldRequest(*r, d, ctx)
 			return
 		})

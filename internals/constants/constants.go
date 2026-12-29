@@ -33,15 +33,19 @@ type Config struct {
 	// The library's email
 	LibraryEmail string `json:"library_email"`
 	// The duration of a hold
-	HoldDuration int64 `json:"hold_duration"`
-	// How long a magic link token stays valid
-	MagicLinkExpTime time.Duration `json:"magic_link_exp_time" jsonschema:"default=15m"`
-	// How long a session token stays valid
-	SessionExpTime time.Duration `json:"session_exp_time" jsonschema:"default=720h"`
-	// The issuer to put in the JWT header
-	Issuer string `json:"issuer"`
-	// The audience to put in the JWT header
-	Audience string `json:"audience"`
+	HoldDuration time.Duration `json:"hold_duration"`
+	// Magic Link expiration time (minutes)
+	MagicLinkExpTime time.Duration `json:"magic_link_exp_time"`
+	// Login session expiration time (days)
+	SessionExpTime time.Duration `json:"session_exp_time"`
+	// Token issuer
+	Issuer string `json:"token_issuer" jsonschema:"default=orchard-library-catalog-server"`
+	// Session audience
+	SessionAudience string `json:"session_audience" jsonschema:"default=orchard-library-catalog"`
+	// Magic link audience
+	MagicLinkAudience string `json:"magic_link_audience" jsonschema:"default=orchard-magic-link"`
+	// Flag to point turso at a local dev sqld server instead of Turso cloud
+	Dev bool `json:"dev"`
 }
 
 func Load(path string) (*Config, error) {

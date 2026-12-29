@@ -36,7 +36,7 @@ func me(w http.ResponseWriter, r *http.Request, cfg constants.Secrets, auth Auth
 	err := parseCookie(r, &tokenStr)
 	if err == nil {
 
-		claims, err := ValidateToken(tokenStr, auth, cfg)
+		claims, err := ValidateToken(tokenStr, auth, cfg, r.Context())
 		if err != nil {
 			slog.Error("error validating token", "err", err)
 
@@ -68,6 +68,7 @@ func me(w http.ResponseWriter, r *http.Request, cfg constants.Secrets, auth Auth
 		}
 		if claims.User.IsAdmin != admin {
 			http.Error(w, "Incorrect session type", http.StatusBadRequest)
+			return
 		}
 		body := claims.User
 		w.Header().Set("Content-Type", "application/json")
@@ -129,15 +130,13 @@ func verify(w http.ResponseWriter, r *http.Request, auth Auth, cfg constants.Sec
 		http.Error(w, "Missing token parameter", http.StatusBadRequest)
 		return
 	}
-	client := db.Init(cfg)
-	defer client.Close()
-	cookie, user, err := IssueToken(auth, token, client, cfg)
+	cookie, user, err := IssueToken(auth, token, cfg, r.Context())
 	if err != nil {
 		if errors.Is(err, ErrInvalidToken) {
 			http.Error(w, "Invalid token", http.StatusBadRequest)
 			return
 		}
-		if errors.Is(err, db.ErrPatronDoesNotExist) {
+		if errors.Is(err, ErrAccountDoesNotExist) {
 			http.Error(w, "Unauthorized", http.StatusUnauthorized)
 			return
 		}
@@ -146,7 +145,7 @@ func verify(w http.ResponseWriter, r *http.Request, auth Auth, cfg constants.Sec
 		return
 	}
 	http.SetCookie(w, &http.Cookie{
-		Expires:  time.Now().Add(SessionExpTime),
+		Expires:  time.Now().Add(constants.Get().SessionExpTime * 24 * 60 * time.Minute),
 		Name:     constants.SessionCookieName,
 		Value:    cookie,
 		Path:     "/",
@@ -160,18 +159,6 @@ func verify(w http.ResponseWriter, r *http.Request, auth Auth, cfg constants.Sec
 		http.Error(w, "Failed to generate JSON response", http.StatusInternalServerError)
 		return
 	}
-
-	// write cookie after json works
-	http.SetCookie(w, &http.Cookie{
-		Expires:  time.Now().Add(SessionExpTime),
-		Name:     constants.SessionCookieName,
-		Value:    cookie,
-		Path:     "/",
-		HttpOnly: true,
-		Secure:   true,
-		SameSite: http.SameSiteLaxMode,
-		Domain:   constants.SessionCookieDomain,
-	})
 
 }
 
@@ -203,7 +190,7 @@ func AuthContext(auth Auth, cfg constants.Secrets) func(http.Handler) http.Handl
 				return
 			}
 
-			claims, err := ValidateToken(cookie.Value, auth, cfg)
+			claims, err := ValidateToken(cookie.Value, auth, cfg, r.Context())
 
 			ctx := context.WithValue(r.Context(), claimsKey, claims)
 			next.ServeHTTP(w, r.WithContext(ctx))
