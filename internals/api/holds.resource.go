@@ -9,11 +9,12 @@ import (
 )
 
 type HoldsRequest struct {
-	Patron  int64                 `json:"-" tstype:"-"`
-	Book    int64                 `json:"book_id,omitempty"`
-	Hold    int64                 `json:"hold_id,omitempty"`
-	Filters *db.FetchHoldsFilters `json:"filters"`
-	Type    string                `json:"type"`
+	Patron        int64                 `json:"-" tstype:"-"`
+	Book          int64                 `json:"book_id,omitempty"`
+	Hold          int64                 `json:"hold_id,omitempty"`
+	Filters       *db.FetchHoldsFilters `json:"filters"`
+	Type          string                `json:"type"`
+	CanPlaceHolds bool                  `json:"-"`
 }
 type HoldsResonse struct {
 	Holds  []db.Hold `json:"holds,omitempty"`
@@ -45,18 +46,22 @@ func handleHoldRequest(r HoldsRequest, d *db.DB, ctx context.Context) (*HoldsRes
 		return &holds, err
 
 	case "create":
+		if r.CanPlaceHolds == false {
+			return nil, ErrUnauthorized
+		}
 
 		var err error
+
 		holdId, err := d.CreateHold(ctx, db.CreateHoldOptions{
 			Patron: r.Patron,
 			Book:   r.Book,
 		})
 		return &HoldsResonse{HoldId: holdId}, err
 	case "release":
-		err := d.ReleaseHold(ctx, r.Hold)
-		return &HoldsResonse{}, err
+		err := d.ReleaseHold(ctx, r.Hold, r.Patron)
+		return nil, err
 	default:
-		return &HoldsResonse{}, nil
+		return nil, nil
 	}
 
 }

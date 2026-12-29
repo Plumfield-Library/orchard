@@ -48,7 +48,11 @@ func apiHandler(w http.ResponseWriter, r *http.Request, d *db.DB) {
 				return ErrUnauthorized
 			}
 			r := req.Hold
-			r.Patron = patron.Patron.ID
+			if patron.User.Patron == nil {
+				return ErrUnauthorized
+			}
+			r.Patron = patron.User.ID
+			r.CanPlaceHolds = patron.User.Patron.Holds
 			resp.Hold, err = handleHoldRequest(*r, d, ctx)
 			return
 		})
@@ -60,6 +64,10 @@ func apiHandler(w http.ResponseWriter, r *http.Request, d *db.DB) {
 			errors.Is(err, ErrMissingQuery) ||
 			errors.Is(err, ErrMissingType) {
 			http.Error(w, err.Error(), http.StatusBadRequest)
+			return
+		}
+		if errors.Is(err, ErrUnauthorized) {
+			http.Error(w, "unauthorized", http.StatusUnauthorized)
 			return
 		}
 		if errors.Is(err, ErrNotImplemented) {

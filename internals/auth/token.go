@@ -1,0 +1,101 @@
+package auth
+
+import (
+	"context"
+	"errors"
+	"fmt"
+	"time"
+
+	"github.com/Plumfield-Library/orchard/internals/constants"
+	"github.com/Plumfield-Library/orchard/internals/types"
+	"github.com/golang-jwt/jwt/v5"
+)
+
+type EmailRequest struct {
+	Email string `json:"email"`
+	jwt.RegisteredClaims
+}
+
+var ErrUnableToVerifyToken = errors.New("unable to verify token")
+var ErrInvalidToken = errors.New("invalid token")
+var ErrUnableToGenerateToken = errors.New("unable to generate token")
+var ErrUserLackingPermissions = errors.New("user is lacking appropriate permissions")
+var ErrAccountDoesNotExist = errors.New("account does not exist")
+
+func ValidateTokenString(tokenString string, secret []byte) (*types.CustomClaims, error) {
+
+	parser := jwt.NewParser(
+		jwt.WithValidMethods([]string{"HS256"}),
+		jwt.WithAllAudiences(constants.Get().SessionAudience),
+		jwt.WithExpirationRequired(),
+		jwt.WithIssuedAt(),
+		jwt.WithIssuer(constants.Get().Issuer),
+	)
+	token, err := parser.ParseWithClaims(tokenString, &types.CustomClaims{}, func(t *jwt.Token) (interface{}, error) {
+		return secret, nil
+	})
+	if err != nil {
+		return nil, err
+	}
+	claims, ok := token.Claims.(*types.CustomClaims)
+	if !ok || !token.Valid {
+		return nil, errors.New("invalid token")
+	}
+	return claims, nil
+}
+
+// TODO: add UpdateCookie function to update sessions when a patron's auth level changes.
+
+func ValidateToken(token string, auth Auth, cfg constants.Secrets, ctx context.Context) (*types.CustomClaims, error) {
+	claims, err := ValidateTokenString(token, cfg.JWTtoken.RevealBytes())
+	if err != nil {
+		return nil, fmt.Errorf("%w: %w", ErrUnableToVerifyToken, err)
+	}
+	err, valid := auth.CheckUserAbilities(ctx, claims.User)
+	if err != nil {
+		return nil, fmt.Errorf("%w: %w", ErrUnableToVerifyToken, err)
+	}
+	if !valid {
+		return nil, fmt.Errorf("%w: %w", ErrUnableToVerifyToken, ErrUserLackingPermissions)
+	}
+	return claims, nil
+}
+
+func GenerateToken(a types.Account, secret []byte) (string, error) {
+	now := time.Now()
+	claims := types.CustomClaims{
+		User: a,
+		RegisteredClaims: jwt.RegisteredClaims{
+			ExpiresAt: jwt.NewNumericDate(now.Add(constants.Get().SessionExpTime * 24 * time.Hour)),
+			IssuedAt:  jwt.NewNumericDate(now),
+			NotBefore: jwt.NewNumericDate(now),
+			Issuer:    constants.Get().Issuer,
+			Audience:  jwt.ClaimStrings{constants.Get().SessionAudience},
+		},
+	}
+
+	return jwt.NewWithClaims(jwt.SigningMethodHS256, claims).SignedString(secret)
+}
+
+func IssueToken(auth Auth, magicLinkToken string, cfg constants.Secrets, ctx context.Context) (string, *types.Account, error) {
+	claims, err := VerifyMagicLinkToken(magicLinkToken, cfg.JWTtoken.RevealBytes())
+
+	if err != nil {
+		return "", nil, err
+	}
+	user, err := auth.FetchUser(ctx, claims.Email)
+	if err != nil {
+		return "", nil, fmt.Errorf("%w: %w", ErrUnableToGenerateToken, err)
+	}
+	if user == nil {
+		return "", nil, ErrAccountDoesNotExist
+	}
+
+	token, err := GenerateToken(*user, cfg.JWTtoken.RevealBytes())
+
+	if err != nil {
+		return "", nil, fmt.Errorf("%w: %w", ErrUnableToGenerateToken, err)
+	}
+
+	return token, user, nil
+}

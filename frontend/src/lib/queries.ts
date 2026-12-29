@@ -1,7 +1,7 @@
 import { QueryClient, useQuery } from "@tanstack/react-query";
 import { responseSchema } from "@/types/api.gen";
-import { patronSchema } from "@/types/database.gen";
 import type { Request } from "@/types/inferred-api.gen";
+import { accountSchema } from "@/types/shared.gen";
 import { useFilterState } from "./filterContext";
 import { useSearchState } from "./searchContext";
 
@@ -13,7 +13,7 @@ export const queryClient = new QueryClient({
 	},
 });
 async function fetchMe() {
-	const resp = await fetch("/auth/me", {
+	const resp = await fetch("/auth/patron/me", {
 		method: "GET",
 		credentials: "include",
 	});
@@ -24,7 +24,7 @@ async function fetchMe() {
 		throw new Error("Server Error", { cause: 500 });
 	}
 	const body = await resp.json();
-	return patronSchema.parse(body);
+	return accountSchema.parse(body);
 }
 
 async function fetchCollections() {
