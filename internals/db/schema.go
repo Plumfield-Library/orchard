@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"time"
 
+	"github.com/Plumfield-Library/orchard/internals/types"
 	"github.com/uptrace/bun"
 )
 
@@ -22,6 +23,7 @@ var entityModels = []interface{}{
 	(*Hold)(nil),
 	(*Class)(nil),
 	(*ClassRegistration)(nil),
+	(*User)(nil),
 }
 
 // joinModels are the m2m join tables. They must be registered with bun before
@@ -152,6 +154,15 @@ type Patron struct {
 	Registrations []*ClassRegistration `bun:"rel:has-many,join:id=patron" json:"bun_registrations,omitempty" tstype:"-"`
 	Branches      []*Branch            `bun:"m2m:branch_patrons,join:Patron=Branch" json:"bun_branches,omitempty" tstype:"-"`
 	Collections   []*Collection        `bun:"m2m:patron_collection,join:Patron=Collection" json:"bun_collections,omitempty" tstype:"-"`
+}
+
+type User struct {
+	bun.BaseModel `bun:"table:users,alias:u" json:"-"`
+	ID            int64                  `bun:"id,pk,autoincrement" json:"id"`
+	FirstName     string                 `bun:"first_name,notnull" json:"first_name"`
+	LastName      string                 `bun:"last_name,notnull" json:"last_name"`
+	Email         string                 `bun:"email,notnull,unique" json:"email"`
+	Permissions   types.AdminPermissions `bun:"permissions,type:text" json:"permissions"`
 }
 
 // ---------------------------------------------------------------------------

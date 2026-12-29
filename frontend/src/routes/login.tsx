@@ -11,7 +11,7 @@ async function submit(
 	setStatus: (arg0: "loading" | "ok" | "error") => void,
 ) {
 	setStatus("loading");
-	await fetch("/auth/magic-link/request", {
+	await fetch("/auth/magic-link/request/patron", {
 		method: "POST",
 		body: JSON.stringify({
 			email,

@@ -9,6 +9,8 @@ import (
 	"net/http"
 	"time"
 
+	"github.com/Plumfield-Library/orchard/internals/types"
+
 	"github.com/Plumfield-Library/orchard/internals/constants"
 	"github.com/Plumfield-Library/orchard/internals/db"
 
@@ -23,7 +25,7 @@ type TokenRequest struct {
 
 // GET
 // me Validates the current session cookie and returns the patron's profile. If the patron's credentials are have changed (ie, holds abilty is revoked), the handler will force a logout to refresh.
-func me(w http.ResponseWriter, r *http.Request, cfg constants.Secrets, d *db.DB) {
+func me(w http.ResponseWriter, r *http.Request, cfg constants.Secrets, auth Auth, admin bool) {
 	slog.Info("New request", "method", r.Method, "url", r.URL.Path)
 	// 	if r.Method != "GET" {
 	// 		http.Error(w, "Only GET is allowed", http.StatusMethodNotAllowed)
@@ -34,10 +36,12 @@ func me(w http.ResponseWriter, r *http.Request, cfg constants.Secrets, d *db.DB)
 	err := parseCookie(r, &tokenStr)
 	if err == nil {
 
-		claims, err := ValidateToken(tokenStr, d, cfg)
+		claims, err := ValidateToken(tokenStr, auth, cfg, r.Context())
 		if err != nil {
+			slog.Error("error validating token", "err", err)
 
-			if errors.Is(err, ErrPatronLackingPermissions) || errors.Is(err, db.ErrPatronDoesNotExist) {
+			if errors.Is(err, ErrUserLackingPermissions) || errors.Is(err, db.ErrPatronDoesNotExist) ||
+				errors.Is(err, db.ErrUserDoesNotExist) {
 				cookie := &http.Cookie{
 					Name:     constants.SessionCookieName,
 					Value:    "",
@@ -50,8 +54,11 @@ func me(w http.ResponseWriter, r *http.Request, cfg constants.Secrets, d *db.DB)
 				http.SetCookie(w, cookie)
 				if errors.Is(err, db.ErrPatronDoesNotExist) {
 					http.Error(w, "Patron does not exist", http.StatusUnauthorized)
+
+				} else if errors.Is(err, db.ErrUserDoesNotExist) {
+					http.Error(w, "User does not exist", http.StatusUnauthorized)
 				} else {
-					http.Error(w, "Patron is lacking the currently requested permissions", http.StatusUnauthorized)
+					http.Error(w, "User is lacking the currently requested permissions", http.StatusUnauthorized)
 				}
 
 				return
@@ -59,7 +66,11 @@ func me(w http.ResponseWriter, r *http.Request, cfg constants.Secrets, d *db.DB)
 			http.Error(w, "An unexpected error occurred", http.StatusInternalServerError)
 			return
 		}
-		body := claims.Patron
+		if claims.User.IsAdmin != admin {
+			http.Error(w, "Incorrect session type", http.StatusBadRequest)
+			return
+		}
+		body := claims.User
 		w.Header().Set("Content-Type", "application/json")
 
 		w.WriteHeader(http.StatusOK)
@@ -77,25 +88,27 @@ func me(w http.ResponseWriter, r *http.Request, cfg constants.Secrets, d *db.DB)
 }
 
 // POST
-func requestToken(w http.ResponseWriter, r *http.Request, cfg constants.Secrets) {
+func requestToken(w http.ResponseWriter, r *http.Request, cfg constants.Secrets, admin bool) {
 	slog.Info("New request", "method", r.Method, "url", r.URL.Path)
-
-	// if r.Method != "POST" {
-	// 	http.Error(w, "Only POST is allowed", http.StatusMethodNotAllowed)
-	// 	return
-	// }
 	defer r.Body.Close()
 	var user TokenRequest
 	if err := json.NewDecoder(r.Body).Decode(&user); err != nil {
 		http.Error(w, "Invalid JSON payload: "+err.Error(), http.StatusBadRequest)
 		return
 	}
-	token, err := IssueMagicLinkToken(user.Email, cfg)
+	token, err := GenerateMagicLinkToken(user.Email, cfg.JWTtoken.RevealBytes())
 	if err != nil {
 		http.Error(w, "An unexpected error occurred", http.StatusInternalServerError)
 		return
 	}
-	url := fmt.Sprintf("http://localhost:5173/auth/magic-link/verify?token=%s", token)
+	var url string
+	switch admin {
+	case true:
+		url = fmt.Sprintf("http://localhost:5173/auth/magic-link/verify/admin?token=%s", token)
+	case false:
+		url = fmt.Sprintf("http://localhost:5173/auth/magic-link/verify/patron?token=%s", token)
+	}
+
 	go SendMagicLink(user.Email, url, cfg)
 
 	w.WriteHeader(http.StatusOK)
@@ -105,7 +118,7 @@ func requestToken(w http.ResponseWriter, r *http.Request, cfg constants.Secrets)
 // verify is a http handler. It takes the token from the request params and runs it through the verification flow. If the token checks out, it writes a session cookie to the request, and then returns 200 with a body matching that of /auth/me
 //
 // GET
-func verify(w http.ResponseWriter, r *http.Request, cfg constants.Secrets) {
+func verify(w http.ResponseWriter, r *http.Request, auth Auth, cfg constants.Secrets) {
 	// if r.Method != "GET" {
 	// 	http.Error(w, "Only GET is allowed", http.StatusMethodNotAllowed)
 	// 	return
@@ -117,15 +130,13 @@ func verify(w http.ResponseWriter, r *http.Request, cfg constants.Secrets) {
 		http.Error(w, "Missing token parameter", http.StatusBadRequest)
 		return
 	}
-	client := db.Init(cfg)
-	defer client.Close()
-	cookie, patron, err := IssueToken(token, client, cfg)
+	cookie, user, err := IssueToken(auth, token, cfg, r.Context())
 	if err != nil {
 		if errors.Is(err, ErrInvalidToken) {
 			http.Error(w, "Invalid token", http.StatusBadRequest)
 			return
 		}
-		if errors.Is(err, db.ErrPatronDoesNotExist) {
+		if errors.Is(err, ErrAccountDoesNotExist) {
 			http.Error(w, "Unauthorized", http.StatusUnauthorized)
 			return
 		}
@@ -134,7 +145,7 @@ func verify(w http.ResponseWriter, r *http.Request, cfg constants.Secrets) {
 		return
 	}
 	http.SetCookie(w, &http.Cookie{
-		Expires:  time.Now().Add(SessionExpTime),
+		Expires:  time.Now().Add(constants.Get().SessionExpTime * 24 * 60 * time.Minute),
 		Name:     constants.SessionCookieName,
 		Value:    cookie,
 		Path:     "/",
@@ -143,23 +154,11 @@ func verify(w http.ResponseWriter, r *http.Request, cfg constants.Secrets) {
 		SameSite: http.SameSiteLaxMode,
 		Domain:   constants.SessionCookieDomain,
 	})
-	if err := json.NewEncoder(w).Encode(patron); err != nil {
+	if err := json.NewEncoder(w).Encode(user); err != nil {
 		// should never fail, just in case.
 		http.Error(w, "Failed to generate JSON response", http.StatusInternalServerError)
 		return
 	}
-
-	// write cookie after json works
-	http.SetCookie(w, &http.Cookie{
-		Expires:  time.Now().Add(SessionExpTime),
-		Name:     constants.SessionCookieName,
-		Value:    cookie,
-		Path:     "/",
-		HttpOnly: true,
-		Secure:   true,
-		SameSite: http.SameSiteLaxMode,
-		Domain:   constants.SessionCookieDomain,
-	})
 
 }
 
@@ -181,7 +180,7 @@ type ctxKey int
 
 const claimsKey ctxKey = iota
 
-func AuthContext(client *db.DB, cfg constants.Secrets) func(http.Handler) http.Handler {
+func AuthContext(auth Auth, cfg constants.Secrets) func(http.Handler) http.Handler {
 	return func(next http.Handler) http.Handler {
 		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 			cookie, err := r.Cookie(constants.SessionCookieName)
@@ -191,15 +190,15 @@ func AuthContext(client *db.DB, cfg constants.Secrets) func(http.Handler) http.H
 				return
 			}
 
-			claims, err := ValidateToken(cookie.Value, client, cfg)
+			claims, err := ValidateToken(cookie.Value, auth, cfg, r.Context())
 
 			ctx := context.WithValue(r.Context(), claimsKey, claims)
 			next.ServeHTTP(w, r.WithContext(ctx))
 		})
 	}
 }
-func ClaimsFromContext(ctx context.Context) (*CustomClaims, bool) {
-	claims, ok := ctx.Value(claimsKey).(*CustomClaims)
+func ClaimsFromContext(ctx context.Context) (*types.CustomClaims, bool) {
+	claims, ok := ctx.Value(claimsKey).(*types.CustomClaims)
 	return claims, ok && claims != nil
 }
 
@@ -215,16 +214,29 @@ func parseCookie(r *http.Request, target *string) error {
 
 func Router(cfg constants.Secrets, d *db.DB) *chi.Mux {
 	authRouter := chi.NewRouter()
-	authRouter.Get("/me", func(w http.ResponseWriter, r *http.Request) {
-		me(w, r, cfg, d)
+	authRouter.Get("/patron/me", func(w http.ResponseWriter, r *http.Request) {
+		var auth Auth = &db.PatronStore{DB: d}
+		me(w, r, cfg, auth, false)
+	})
+	authRouter.Get("/admin/me", func(w http.ResponseWriter, r *http.Request) {
+		var auth Auth = &db.AdminStore{DB: d}
+		me(w, r, cfg, auth, true)
 	})
 	authRouter.Post("/logout", logOut)
 
-	authRouter.Get("/magic-link/verify", func(w http.ResponseWriter, r *http.Request) {
-		verify(w, r, cfg)
+	authRouter.Get("/magic-link/verify/patron", func(w http.ResponseWriter, r *http.Request) {
+		var auth Auth = &db.PatronStore{DB: d}
+		verify(w, r, auth, cfg)
 	})
-	authRouter.Post("/magic-link/request", func(w http.ResponseWriter, r *http.Request) {
-		requestToken(w, r, cfg)
+	authRouter.Get("/magic-link/verify/admin", func(w http.ResponseWriter, r *http.Request) {
+		var auth Auth = &db.AdminStore{DB: d}
+		verify(w, r, auth, cfg)
+	})
+	authRouter.Post("/magic-link/request/patron", func(w http.ResponseWriter, r *http.Request) {
+		requestToken(w, r, cfg, false)
+	})
+	authRouter.Post("/magic-link/request/admin", func(w http.ResponseWriter, r *http.Request) {
+		requestToken(w, r, cfg, true)
 	})
 	return authRouter
 }

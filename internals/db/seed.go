@@ -31,6 +31,7 @@ func Seed(ctx context.Context, d DB) error {
 			{"copies", &data.copies},
 			{"tags_books", &data.tagBooks},
 			{"holds", &data.holds},
+			{"users", &data.admins},
 		}
 		for _, insert := range inserts {
 			if _, err := tx.NewInsert().Model(insert.dest).Ignore().Exec(ctx); err != nil {
