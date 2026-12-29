@@ -33,6 +33,7 @@ func Seed(cfg constants.Secrets, ctx context.Context) {
 func main() {
 
 	ctx := context.Background()
+	constants.Init("config.json")
 	cfg, err := mamori.Load[constants.Secrets](ctx)
 	if err != nil {
 		log.Fatalf("failed to load configuration: %v", err)

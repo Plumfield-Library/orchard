@@ -47,13 +47,12 @@ async function fetchCollections() {
 	return responseSchema.parse(body);
 }
 
-async function fetchHoldsForPatron(active: boolean, expired: boolean) {
+async function fetchHoldsForPatron(filter: string) {
 	const request: Request = {
 		hold: {
 			type: "fetch",
 			filters: {
-				active,
-				expired,
+				state: filter,
 			},
 		},
 	};
@@ -171,10 +170,10 @@ export function QuerySearch() {
 	});
 }
 
-export function QueryHolds(active: boolean, expired: boolean) {
+export function QueryHolds(filter: string) {
 	return useQuery({
-		queryKey: ["holds", `active_${active}`, `expired_${expired}`],
-		queryFn: () => fetchHoldsForPatron(active, expired),
+		queryKey: ["holds", `holds_${filter}`],
+		queryFn: () => fetchHoldsForPatron(filter),
 		retry: (failureCount, error) => {
 			if (error.cause === 404) return false;
 			return failureCount < 3;

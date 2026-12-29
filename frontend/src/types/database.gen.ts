@@ -4,8 +4,7 @@ import { z } from "zod";
 import { adminPermissionsSchema } from "./shared.gen";
 
 export const fetchHoldsFiltersSchema = z.object({
-    active: z.boolean(),
-    expired: z.boolean()
+    state: z.string()
 });
 
 export const createHoldOptionsSchema = z.object({
