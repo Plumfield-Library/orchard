@@ -47,7 +47,6 @@ func (d *DB) FetchHoldsForPatron(ctx context.Context, options FetchHoldsOptions)
 		return nil, ErrInvalildOptions
 
 	}
-	fmt.Println(q.String())
 	q.Relation("Book")
 	if err := q.Scan(ctx); err != nil {
 		return nil, fmt.Errorf("%w: %w", ErrUnableToFetchHolds, err)
