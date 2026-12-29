@@ -1,11 +1,10 @@
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
-import { BookOpen } from "lucide-react";
+import { BookOpen, RefreshCcw } from "lucide-react";
 import { useState } from "react";
 import { Loading } from "@/components/Loading";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Checkbox } from "@/components/ui/checkbox";
-import { Field, FieldGroup } from "@/components/ui/field";
+
 import {
 	Item,
 	ItemActions,
@@ -14,7 +13,8 @@ import {
 	ItemMedia,
 	ItemTitle,
 } from "@/components/ui/item";
-import { Label } from "@/components/ui/label";
+
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import {
 	QueryFetchAllCollections,
 	QueryFetchMe,
@@ -36,14 +36,12 @@ function parseDate(d: string): [string, Date] {
 	];
 }
 function RouteComponent() {
-	const [active, setActive] = useState(true);
-	const [expired, setExpired] = useState(false);
+	const [filter, setFilter] = useState<"active" | "released" | "expired">(
+		"active",
+	);
 	const { data: user, isLoading } = QueryFetchMe();
 	const { data: collections } = QueryFetchAllCollections();
-	const { data: holds, isLoading: holdsIsLoading } = QueryHolds(
-		active,
-		expired,
-	);
+	const { data: holds, isLoading: holdsIsLoading } = QueryHolds(filter);
 	async function release(hold: number) {
 		const req: Request = {
 			hold: {
@@ -75,55 +73,63 @@ function RouteComponent() {
 	const hs = holds?.hold_response?.holds ?? [];
 	return (
 		<div className="p-4">
-			<div className="flex gap-2">
-				<FieldGroup>
-					<Field orientation={"horizontal"}>
-						<Checkbox checked={active} onCheckedChange={setActive} />
-						<Label>Active Holds</Label>
-					</Field>
-					<Field orientation={"horizontal"}>
-						<Checkbox checked={expired} onCheckedChange={setExpired} />
-						<Label>Expired Holds</Label>
-					</Field>
-				</FieldGroup>
-				<Button
-					variant={"secondary"}
-					onClick={() => queryClient.invalidateQueries({ queryKey: ["holds"] })}
-				>
-					Refresh
-				</Button>
-			</div>
-			<div className="flex flex-col gap-2 pt-2">
-				{hs.length > 0 ? (
-					hs.map((h) => (
-						<Item variant={"outline"}>
-							<ItemMedia variant="image">
-								<BookOpen />
-							</ItemMedia>
-							<ItemContent>
-								<ItemTitle>
-									{h.book?.title}{" "}
-									<Badge>
-										{
-											collections?.collection_response?.list?.filter(
-												(c) => c.id == h.book?.collection,
-											)[0].name
-										}
-									</Badge>
-								</ItemTitle>
-								<ItemDescription>
-									Expires on {parseDate(h.expires_at)[0]}
-								</ItemDescription>
-							</ItemContent>
-							<ItemActions>
-								<Button onClick={async () => release(h.id)}>Release</Button>
-							</ItemActions>
-						</Item>
-					))
-				) : (
-					<p>No holds found</p>
-				)}
-			</div>
+			<div className="flex gap-2"></div>
+			<Tabs value={filter} onValueChange={setFilter}>
+				<div className="flex justify-between">
+					<TabsList>
+						<TabsTrigger value="active">Active Holds</TabsTrigger>
+						<TabsTrigger value="expired">Expired Holds</TabsTrigger>
+						<TabsTrigger value="released">Released Holds</TabsTrigger>
+					</TabsList>
+					<Button
+						variant={"outline"}
+						onClick={() =>
+							queryClient.invalidateQueries({ queryKey: ["holds"] })
+						}
+					>
+						<RefreshCcw />
+						Refresh
+					</Button>
+				</div>
+				<TabsContent value={filter} className="flex flex-col gap-2 pt-2">
+					{hs.length > 0 ? (
+						hs.map((h) => (
+							<Item variant={"outline"}>
+								<ItemMedia variant="image">
+									<BookOpen />
+								</ItemMedia>
+								<ItemContent>
+									<ItemTitle>
+										{h.book?.title}{" "}
+										<Badge>
+											{
+												collections?.collection_response?.list?.filter(
+													(c) => c.id == h.book?.collection,
+												)[0].name
+											}
+										</Badge>
+									</ItemTitle>
+									<ItemDescription>
+										{filter == "released"
+											? `Released`
+											: `Expires on ${parseDate(h.expires_at)[0]}`}
+									</ItemDescription>
+								</ItemContent>
+								<ItemActions>
+									<Button
+										disabled={filter == "released"}
+										onClick={async () => release(h.id)}
+									>
+										Release
+									</Button>
+								</ItemActions>
+							</Item>
+						))
+					) : (
+						<p>No holds found</p>
+					)}
+				</TabsContent>
+			</Tabs>
 		</div>
 	);
 }
