@@ -54,7 +54,7 @@ func apiHandler(w http.ResponseWriter, r *http.Request, d *db.DB) {
 				return ErrUnauthorized
 			}
 			r.Patron = patron.User.ID
-			r.Allowed = patron.User.Patron.Holds
+			r.CanPlaceHolds = patron.User.Patron.Holds
 			resp.Hold, err = handleHoldRequest(*r, d, ctx)
 			return
 		})

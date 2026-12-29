@@ -23,6 +23,7 @@ var entityModels = []interface{}{
 	(*Hold)(nil),
 	(*Class)(nil),
 	(*ClassRegistration)(nil),
+	(*User)(nil),
 }
 
 // joinModels are the m2m join tables. They must be registered with bun before
@@ -33,7 +34,6 @@ var joinModels = []interface{}{
 	(*BranchPatron)(nil),
 	(*PatronCollection)(nil),
 	(*TagBook)(nil),
-	(*User)(nil),
 }
 
 // RegisterModels must be called before using any many-to-many relations.

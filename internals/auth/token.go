@@ -2,13 +2,11 @@ package auth
 
 import (
 	"context"
-	"database/sql"
 	"errors"
 	"fmt"
 	"time"
 
 	"github.com/Plumfield-Library/orchard/internals/constants"
-	"github.com/Plumfield-Library/orchard/internals/db"
 	"github.com/Plumfield-Library/orchard/internals/types"
 	"github.com/golang-jwt/jwt/v5"
 )
@@ -18,26 +16,20 @@ type EmailRequest struct {
 	jwt.RegisteredClaims
 }
 
-const issuer string = "plumfield-library-catalog-server"
-const audience string = "plumfield-library-catalog"
-const magiclink = "plumfield-magic-link"
-
-const MagicLinkExpTime = 15 * time.Minute
-const SessionExpTime = 30 * 24 * 60 * time.Minute
-
 var ErrUnableToVerifyToken = errors.New("unable to verify token")
 var ErrInvalidToken = errors.New("invalid token")
 var ErrUnableToGenerateToken = errors.New("unable to generate token")
 var ErrUserLackingPermissions = errors.New("user is lacking appropriate permissions")
+var ErrAccountDoesNotExist = errors.New("account does not exist")
 
 func ValidateTokenString(tokenString string, secret []byte) (*types.CustomClaims, error) {
 
 	parser := jwt.NewParser(
 		jwt.WithValidMethods([]string{"HS256"}),
-		jwt.WithAllAudiences(audience),
+		jwt.WithAllAudiences(constants.Get().SessionAudience),
 		jwt.WithExpirationRequired(),
 		jwt.WithIssuedAt(),
-		jwt.WithIssuer(issuer),
+		jwt.WithIssuer(constants.Get().Issuer),
 	)
 	token, err := parser.ParseWithClaims(tokenString, &types.CustomClaims{}, func(t *jwt.Token) (interface{}, error) {
 		return secret, nil
@@ -78,34 +70,28 @@ func GenerateToken(a types.Account, secret []byte) (string, error) {
 			ExpiresAt: jwt.NewNumericDate(now.Add(30 * 24 * time.Hour)),
 			IssuedAt:  jwt.NewNumericDate(now),
 			NotBefore: jwt.NewNumericDate(now),
-			Issuer:    issuer,
-			Audience:  jwt.ClaimStrings{audience},
+			Issuer:    constants.Get().Issuer,
+			Audience:  jwt.ClaimStrings{constants.Get().SessionAudience},
 		},
 	}
 
 	return jwt.NewWithClaims(jwt.SigningMethodHS256, claims).SignedString(secret)
 }
 
-func IssueToken(auth Auth, magicLinkToken string, conn db.DB, cfg constants.Secrets) (string, *types.Account, error) {
+func IssueToken(auth Auth, magicLinkToken string, cfg constants.Secrets, ctx context.Context) (string, *types.Account, error) {
 	claims, err := VerifyMagicLinkToken(magicLinkToken, cfg.JWTtoken.RevealBytes())
 
 	if err != nil {
 		return "", nil, err
 	}
-
-	ctx := context.Background()
 	user, err := auth.FetchUser(ctx, claims.Email)
-
-	if errors.Is(err, sql.ErrNoRows) {
-		return "", nil, db.ErrPatronDoesNotExist
+	if user == nil {
+		return "", nil, ErrAccountDoesNotExist
 	}
-
 	if err != nil {
 		return "", nil, fmt.Errorf("%w: %w", ErrUnableToGenerateToken, err)
 	}
-	if user == nil {
-		return "", nil, db.ErrPatronDoesNotExist
-	}
+
 	token, err := GenerateToken(*user, cfg.JWTtoken.RevealBytes())
 
 	if err != nil {

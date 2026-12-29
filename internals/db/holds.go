@@ -107,11 +107,14 @@ func (d *DB) CreateHold(ctx context.Context, options CreateHoldOptions) (int64, 
 
 }
 
-func (d *DB) ReleaseHold(ctx context.Context, hold int64) error {
+func (d *DB) ReleaseHold(ctx context.Context, hold int64, patron int64) error {
 	_, err := d.conn.NewUpdate().Model((*Hold)(nil)).
 		Set("closed_at = ?", time.Now().UTC()).
 		Set("close_reason = ?", "released").
-		Where("id = ?", hold).Exec(ctx)
+		Where("id = ?", hold).
+		Where("patron_id = ?", patron).
+		Exec(ctx)
+
 	return err
 
 }
