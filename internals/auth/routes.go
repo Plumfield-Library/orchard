@@ -40,7 +40,8 @@ func me(w http.ResponseWriter, r *http.Request, cfg constants.Secrets, auth Auth
 		if err != nil {
 			slog.Error("error validating token", "err", err)
 
-			if errors.Is(err, ErrPatronLackingPermissions) || errors.Is(err, db.ErrPatronDoesNotExist) {
+			if errors.Is(err, ErrUserLackingPermissions) || errors.Is(err, db.ErrPatronDoesNotExist) ||
+				errors.Is(err, db.ErrUserDoesNotExist) {
 				cookie := &http.Cookie{
 					Name:     constants.SessionCookieName,
 					Value:    "",
@@ -53,8 +54,11 @@ func me(w http.ResponseWriter, r *http.Request, cfg constants.Secrets, auth Auth
 				http.SetCookie(w, cookie)
 				if errors.Is(err, db.ErrPatronDoesNotExist) {
 					http.Error(w, "Patron does not exist", http.StatusUnauthorized)
+
+				} else if errors.Is(err, db.ErrUserDoesNotExist) {
+					http.Error(w, "User does not exist", http.StatusUnauthorized)
 				} else {
-					http.Error(w, "Patron is lacking the currently requested permissions", http.StatusUnauthorized)
+					http.Error(w, "User is lacking the currently requested permissions", http.StatusUnauthorized)
 				}
 
 				return
@@ -83,25 +87,27 @@ func me(w http.ResponseWriter, r *http.Request, cfg constants.Secrets, auth Auth
 }
 
 // POST
-func requestToken(w http.ResponseWriter, r *http.Request, cfg constants.Secrets) {
+func requestToken(w http.ResponseWriter, r *http.Request, cfg constants.Secrets, admin bool) {
 	slog.Info("New request", "method", r.Method, "url", r.URL.Path)
-
-	// if r.Method != "POST" {
-	// 	http.Error(w, "Only POST is allowed", http.StatusMethodNotAllowed)
-	// 	return
-	// }
 	defer r.Body.Close()
 	var user TokenRequest
 	if err := json.NewDecoder(r.Body).Decode(&user); err != nil {
 		http.Error(w, "Invalid JSON payload: "+err.Error(), http.StatusBadRequest)
 		return
 	}
-	token, err := IssueMagicLinkToken(user.Email, cfg)
+	token, err := GenerateMagicLinkToken(user.Email, cfg.JWTtoken.RevealBytes())
 	if err != nil {
 		http.Error(w, "An unexpected error occurred", http.StatusInternalServerError)
 		return
 	}
-	url := fmt.Sprintf("http://localhost:5173/auth/magic-link/verify/patron?token=%s", token)
+	var url string
+	switch admin {
+	case true:
+		url = fmt.Sprintf("http://localhost:5173/auth/magic-link/verify/admin?token=%s", token)
+	case false:
+		url = fmt.Sprintf("http://localhost:5173/auth/magic-link/verify/patron?token=%s", token)
+	}
+
 	go SendMagicLink(user.Email, url, cfg)
 
 	w.WriteHeader(http.StatusOK)
@@ -226,7 +232,7 @@ func Router(cfg constants.Secrets, d *db.DB) *chi.Mux {
 		me(w, r, cfg, auth, false)
 	})
 	authRouter.Get("/admin/me", func(w http.ResponseWriter, r *http.Request) {
-		var auth Auth = &db.PatronStore{DB: d}
+		var auth Auth = &db.AdminStore{DB: d}
 		me(w, r, cfg, auth, true)
 	})
 	authRouter.Post("/logout", logOut)
@@ -239,8 +245,11 @@ func Router(cfg constants.Secrets, d *db.DB) *chi.Mux {
 		var auth Auth = &db.AdminStore{DB: d}
 		verify(w, r, auth, cfg)
 	})
-	authRouter.Post("/magic-link/request", func(w http.ResponseWriter, r *http.Request) {
-		requestToken(w, r, cfg)
+	authRouter.Post("/magic-link/request/patron", func(w http.ResponseWriter, r *http.Request) {
+		requestToken(w, r, cfg, false)
+	})
+	authRouter.Post("/magic-link/request/admin", func(w http.ResponseWriter, r *http.Request) {
+		requestToken(w, r, cfg, true)
 	})
 	return authRouter
 }

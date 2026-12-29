@@ -28,7 +28,7 @@ const SessionExpTime = 30 * 24 * 60 * time.Minute
 var ErrUnableToVerifyToken = errors.New("unable to verify token")
 var ErrInvalidToken = errors.New("invalid token")
 var ErrUnableToGenerateToken = errors.New("unable to generate token")
-var ErrPatronLackingPermissions = errors.New("patron is lacking appropriate permissions")
+var ErrUserLackingPermissions = errors.New("user is lacking appropriate permissions")
 
 func ValidateTokenString(tokenString string, secret []byte) (*types.CustomClaims, error) {
 
@@ -52,17 +52,6 @@ func ValidateTokenString(tokenString string, secret []byte) (*types.CustomClaims
 	return claims, nil
 }
 
-// IssueToken validates a magic link token (magicLinkToken), fetches the patron from the database, and then returns a session token
-
-func IssueMagicLinkToken(email string, cfg constants.Secrets) (string, error) {
-	token, err := GenerateMagicLinkToken(email, cfg.JWTtoken.RevealBytes())
-	if err != nil {
-		return "", err
-	}
-	return token, nil
-
-}
-
 // TODO: add UpdateCookie function to update sessions when a patron's auth level changes.
 
 func ValidateToken(token string, auth Auth, cfg constants.Secrets) (*types.CustomClaims, error) {
@@ -76,7 +65,7 @@ func ValidateToken(token string, auth Auth, cfg constants.Secrets) (*types.Custo
 		return nil, fmt.Errorf("%w: %w", ErrUnableToVerifyToken, err)
 	}
 	if !valid {
-		return nil, fmt.Errorf("%w: %w", ErrUnableToVerifyToken, ErrPatronLackingPermissions)
+		return nil, fmt.Errorf("%w: %w", ErrUnableToVerifyToken, ErrUserLackingPermissions)
 	}
 	return claims, nil
 }

@@ -7,7 +7,7 @@ type Account struct {
 	ID        int64              `json:"user_id"`
 	FirstName string             `json:"first_name"`
 	LastName  string             `json:"last_name"`
-	IsAdmin   bool               `json:"-"`
+	IsAdmin   bool               `json:"is_admin"`
 	Admin     *AdminPermissions  `json:"admin_permissions,omitempty"`
 	Patron    *PatronPermissions `json:"patron_permissions,omitempty"`
 }
