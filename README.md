@@ -62,15 +62,21 @@ Makefile                Common build and development commands
 
    Update `config.json` for your library. The configuration schema is available in `config.schema.json`.
 
-   | Field                    | Description                                                                     |
-   | ------------------------ | ------------------------------------------------------------------------------- |
-   | `library_name`           | Display name for the library                                                    |
-   | `library_email`          | Sender address used for magic-link email                                        |
-   | `session_cookie_domain`  | Domain for the session cookie                                                   |
-   | `session_cookie_name`    | Session cookie name                                                             |
-   | `magic_link_cookie_name` | Magic-link cookie name                                                          |
-   | `hold_duration`          | Hold lifetime in days                                                           |
-   | `dev`                    | Use a local Turso dev server (`http://localhost:8081`) and seed data on startup |
+   | Field                    | Description                                                                                         |
+   | ------------------------ | --------------------------------------------------------------------------------------------------- |
+   | `$schema`                | Optional path to the JSON schema file (for editor validation)                                       |
+   | `library_name`           | Display name for the library                                                                        |
+   | `library_email`          | Sender address used for magic-link email                                                            |
+   | `session_cookie_domain`  | Domain to set on the session cookie                                                                 |
+   | `session_cookie_name`    | Session cookie name (default: `orchard-session`)                                                    |
+   | `magic_link_cookie_name` | Magic-link cookie name (default: `orchard-magic-link`)                                              |
+   | `hold_duration`          | Hold lifetime in days                                                                               |
+   | `magic_link_exp_time`    | Magic-link token expiration time in minutes                                                         |
+   | `session_exp_time`       | Login session expiration time in days                                                               |
+   | `token_issuer`           | JWT issuer claim (default: `orchard-library-catalog-server`)                                        |
+   | `session_audience`       | JWT audience claim for session tokens (default: `orchard-library-catalog`)                           |
+   | `magic_link_audience`    | JWT audience claim for magic-link tokens (default: `orchard-magic-link`)                            |
+   | `dev`                    | Use a local Turso dev server (`http://localhost:8081`) and seed data on startup                     |
 
 2. Create `.env` from the required secrets:
 
