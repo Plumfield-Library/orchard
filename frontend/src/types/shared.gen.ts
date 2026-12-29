@@ -20,6 +20,7 @@ export const accountSchema = z.object({
     user_id: z.number(),
     first_name: z.string(),
     last_name: z.string(),
+    is_admin: z.boolean(),
     admin_permissions: adminPermissionsSchema.optional(),
     patron_permissions: patronPermissionsSchema.optional()
 });
