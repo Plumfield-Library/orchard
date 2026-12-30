@@ -94,7 +94,7 @@ function RouteComponent() {
 				<TabsContent value={filter} className="flex flex-col gap-2 pt-2">
 					{hs.length > 0 ? (
 						hs.map((h) => (
-							<Item variant={"outline"}>
+							<Item variant={"outline"} key={h.id}>
 								<ItemMedia variant="image">
 									<BookOpen />
 								</ItemMedia>

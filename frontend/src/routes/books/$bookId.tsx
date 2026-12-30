@@ -88,7 +88,9 @@ function BookPage() {
 
 			<div>
 				{parseAuthors(book.book_response?.book?.authors ?? "").map((s) => (
-					<Badge variant={"outline"}>{s}</Badge>
+					<Badge key={s} variant={"outline"}>
+						{s}
+					</Badge>
 				))}
 			</div>
 			{book.book_response?.book?.description}
@@ -96,7 +98,7 @@ function BookPage() {
 				<div>
 					<h3>Tags</h3>
 					{tags.map((t) => (
-						<BookTag tag={t} />
+						<BookTag key={t?.id} tag={t} />
 					))}
 				</div>
 			) : (
@@ -104,9 +106,9 @@ function BookPage() {
 			)}
 			<div className=" p-4 pt-0  rounded border ">
 				<h3 className="mt-2">Review</h3>
-				{book.book_response?.book?.book_review?.split("\n").map((s) => (
-					<p>{s}</p>
-				))}
+				<p className="whitespace-pre-line">
+					{book.book_response?.book?.book_review}
+				</p>
 			</div>
 		</div>
 	);

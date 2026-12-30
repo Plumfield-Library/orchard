@@ -16,9 +16,9 @@ function RouteComponent() {
 		return error.message;
 	}
 	const books = data.book_response?.book_list;
-	let Cards = books?.map((b) => <BookListCard book={b} />) ?? [];
+	let Cards = books?.map((b) => <BookListCard key={b.id} book={b} />) ?? [];
 	if (Cards.length < 1) {
-		Cards = [<p>No books found</p>];
+		Cards = [<p key={1}>No books found</p>];
 	}
 
 	return (
