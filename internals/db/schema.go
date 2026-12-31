@@ -96,7 +96,7 @@ type Book struct {
 	CreatedAt    time.Time `bun:"created_at,notnull,nullzero,default:current_timestamp" json:"created_at"`
 	CollectionID int64     `bun:"collection,notnull" json:"collection"`
 	Value        float64   `bun:"value,nullzero,default:8.00" json:"value"`
-
+	CallNumber string `bun:"call_number" json:"call_number"`
 	Collection *Collection `bun:"rel:belongs-to,join:collection=id" json:"bun_collection,omitempty" tstype:"-"`
 	Copies     []*Copy     `bun:"rel:has-many,join:id=book" json:"bun_copies,omitempty" tstype:"-"`
 	Holds      []*Hold     `bun:"rel:has-many,join:id=book_id" json:"bun_holds,omitempty" tstype:"-"`
@@ -111,7 +111,6 @@ type Copy struct {
 	Barcode         *string   `bun:"barcode,unique" json:"barcode"`
 	Format          string    `bun:"format,notnull,default:'hardcover'" json:"format"`
 	BookID          int64     `bun:"book,notnull" json:"book"`
-	CallNumber      *string   `bun:"call_number" json:"call_number"`
 	LastInventoried time.Time `bun:"last_inventoried,notnull,nullzero,default:current_timestamp" json:"last_inventoried"`
 	Status          string    `bun:"status,notnull,default:'present'" json:"status"`
 	CollectionID    int64     `bun:"collection,notnull" json:"collection"`
