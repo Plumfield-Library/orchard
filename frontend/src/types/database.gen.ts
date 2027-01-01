@@ -32,7 +32,6 @@ export const copySchema = z.object({
     barcode: z.string().optional(),
     format: z.string(),
     book: z.number(),
-    call_number: z.string().optional(),
     last_inventoried: z.string(),
     status: z.string(),
     collection: z.number()
@@ -78,6 +77,7 @@ export const bookSchema = z.object({
     created_at: z.string(),
     collection: z.number(),
     value: z.number(),
+    call_number: z.string(),
     bun_tags: z.array(z.union([tagSchema, z.undefined()])).optional()
 });
 
