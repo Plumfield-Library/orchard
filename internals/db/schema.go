@@ -88,20 +88,20 @@ type Collection struct {
 type Book struct {
 	bun.BaseModel `bun:"table:books,alias:b" json:"-"`
 
-	ID           int64     `bun:"id,pk,autoincrement" json:"id"`
-	Title        string    `bun:"title,notnull" json:"title"`
-	Authors      *string   `bun:"authors" json:"authors"`
-	Description  *string   `bun:"description" json:"description"`
-	BookReview   *string   `bun:"book_review" json:"book_review"`
-	CreatedAt    time.Time `bun:"created_at,notnull,nullzero,default:current_timestamp" json:"created_at"`
-	CollectionID int64     `bun:"collection,notnull" json:"collection"`
-	Value        float64   `bun:"value,nullzero,default:8.00" json:"value"`
-	CallNumber string `bun:"call_number" json:"call_number"`
-	Collection *Collection `bun:"rel:belongs-to,join:collection=id" json:"bun_collection,omitempty" tstype:"-"`
-	Copies     []*Copy     `bun:"rel:has-many,join:id=book" json:"bun_copies,omitempty" tstype:"-"`
-	Holds      []*Hold     `bun:"rel:has-many,join:id=book_id" json:"bun_holds,omitempty" tstype:"-"`
-	Series     []*Series   `bun:"m2m:book_series,join:Book=Series" json:"bun_series,omitempty" tstype:"-"`
-	Tags       []*Tag      `bun:"m2m:tags_books,join:Book=Tag" json:"bun_tags,omitempty"`
+	ID           int64       `bun:"id,pk,autoincrement" json:"id"`
+	Title        string      `bun:"title,notnull" json:"title"`
+	Authors      *string     `bun:"authors" json:"authors"`
+	Description  *string     `bun:"description" json:"description"`
+	BookReview   *string     `bun:"book_review" json:"book_review"`
+	CreatedAt    time.Time   `bun:"created_at,notnull,nullzero,default:current_timestamp" json:"created_at"`
+	CollectionID int64       `bun:"collection,notnull" json:"collection"`
+	Value        float64     `bun:"value,nullzero,default:8.00" json:"value"`
+	CallNumber   string      `bun:"call_number" json:"call_number"`
+	Collection   *Collection `bun:"rel:belongs-to,join:collection=id" json:"bun_collection,omitempty" tstype:"-"`
+	Copies       []*Copy     `bun:"rel:has-many,join:id=book" json:"bun_copies,omitempty" tstype:"-"`
+	Holds        []*Hold     `bun:"rel:has-many,join:id=book_id" json:"bun_holds,omitempty" tstype:"-"`
+	Series       []*Series   `bun:"m2m:book_series,join:Book=Series" json:"bun_series,omitempty" tstype:"-"`
+	Tags         []*Tag      `bun:"m2m:tags_books,join:Book=Tag" json:"bun_tags,omitempty"`
 }
 
 type Copy struct {
