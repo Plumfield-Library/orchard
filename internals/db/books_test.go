@@ -78,3 +78,48 @@ func TestFetchingAllBooks(t *testing.T) {
 
 	}
 }
+
+func TestFetchBooksWithCallNumbers(t *testing.T) {
+	db := newTestDB(t)
+	tests := []struct {
+		name   string
+		opts   FetchBooksByCNOptions
+		result int64
+	}{
+		{
+			name: "fetch all for full call number",
+			opts: FetchBooksByCNOptions{
+				CallNumber: "C.5",
+			},
+			result: 1,
+		},
+		{
+			name: "fetch for partial call number",
+			opts: FetchBooksByCNOptions{
+				CallNumber: "SHIRE",
+			},
+			result: 2,
+		},
+		{
+			name: "fetch for partial call numbern with only one result",
+			opts: FetchBooksByCNOptions{
+				CallNumber: "SHIRE.C",
+			},
+			result: 1,
+		},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			data, err := db.FetchBooksByCN(t.Context(), tc.opts)
+			if err != nil {
+				t.Fatalf("unexpected error: %v", err)
+
+			}
+			if total := len(data); total != int(tc.result) {
+				t.Fatalf("invalid result length: expected %v got %v", tc.result, total)
+			}
+		})
+
+	}
+
+}

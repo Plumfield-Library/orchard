@@ -69,6 +69,7 @@ func sampleSeedData() seedDataset {
 				BookReview:   seedString(littleWomenReview),
 				CreatedAt:    createdAt,
 				CollectionID: 1,
+				CallNumber:   "A.7",
 			},
 			{
 				ID:           2,
@@ -78,6 +79,7 @@ func sampleSeedData() seedDataset {
 				BookReview:   seedString(littleWomenReview),
 				CreatedAt:    createdAt,
 				CollectionID: 2,
+				CallNumber:   "SHIRE.H.1",
 			},
 			{
 				ID:           3,
@@ -87,6 +89,7 @@ func sampleSeedData() seedDataset {
 				BookReview:   seedString("The ideal first fantasy: funny, cosy, and quietly grand."),
 				CreatedAt:    createdAt,
 				CollectionID: 1,
+				CallNumber:   "A.7",
 			},
 			{
 				ID:           4,
@@ -96,6 +99,7 @@ func sampleSeedData() seedDataset {
 				BookReview:   seedString("Dense but rewarding; best for readers ready for a long journey."),
 				CreatedAt:    createdAt,
 				CollectionID: 1,
+				CallNumber:   "C.5",
 			},
 			{
 				ID:           5,
@@ -105,6 +109,7 @@ func sampleSeedData() seedDataset {
 				BookReview:   seedString("A strange, sincere blend of science fiction and family story."),
 				CreatedAt:    createdAt,
 				CollectionID: 2,
+				CallNumber:   "SHIRE.C.5",
 			},
 			{
 				ID:           6,
@@ -114,6 +119,7 @@ func sampleSeedData() seedDataset {
 				BookReview:   seedString("A perennial read-aloud favourite for younger readers."),
 				CreatedAt:    createdAt,
 				CollectionID: 2,
+				CallNumber:   "C5.5",
 			},
 			{
 				ID:           7,
