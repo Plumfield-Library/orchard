@@ -105,6 +105,49 @@ type SearchBooksOptions struct {
 	Collection int
 }
 
+type FetchBooksByCNOptions struct {
+	FetchBooksOption
+	CallNumber string `json:"call_number"`
+}
+
+func (d *DB) fetchBooksByCNBase(ctx context.Context, options FetchBooksByCNOptions, withSep bool) ([]Book, error) {
+	var books []Book
+	var err error
+	var like = options.CallNumber
+	if withSep {
+		like = options.CallNumber + ".%"
+	}
+	q := d.conn.NewSelect().Model(&books).Where("call_number LIKE ?", like)
+
+	if options.Collection != 0 {
+		q = q.Where("collection = ?", options.Collection)
+	}
+	if len(options.FilterTags) > 0 {
+		q = q.Join("JOIN tags_books AS tb ON tb.book = b.id").
+			Where("tb.tag in (?)", bun.List(options.FilterTags))
+	}
+	if options.Tags == true {
+		q.Relation("Tags")
+	}
+	q = q.Limit(100).Offset(options.Offset).OrderBy("ID", bun.OrderAsc)
+	err = q.Scan(ctx)
+	if err != nil {
+		return nil, fmt.Errorf("%w: %w", ErrUnabletoFetchBooks, err)
+	}
+	return books, nil
+}
+
+// FetchBooksByCN first tries to fetch the call number passed plus a trailing ".". If it returns no books, it then tries the exact call number
+func (d *DB) FetchBooksByCN(ctx context.Context, options FetchBooksByCNOptions) ([]Book, error) {
+	books, err := d.fetchBooksByCNBase(ctx, options, true)
+	if err != nil {
+		return nil, err
+	}
+	if len(books) != 0 {
+		return books, nil
+	}
+	return d.fetchBooksByCNBase(ctx, options, false)
+}
 func (d *DB) SearchBooks(ctx context.Context, options SearchBooksOptions) ([]Book, int64, error) {
 	q := sanitizeFTS(options.Query)
 	if q == "" {
